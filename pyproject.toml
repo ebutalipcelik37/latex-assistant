@@ -1,0 +1,20 @@
+[project]
+
+# Projenin benzersiz adı
+name = "latex-assistant"
+
+# Projenin mevcut geliştirme sürümü
+version = "0.1.0"
+
+# Projenin kısa açıklaması
+description = "RAG-based academic LaTeX and reference formatting assistant"
+
+# Projeyi tanıtan dokümantasyon dosyası
+readme = "README.md"
+
+# Projenin destekleyeceği Python sürüm aralığı
+requires-python = ">=3.12,<3.13"
+
+# Projenin ihtiyaç duyduğu Python kütüphaneleri
+# Geliştirme ilerledikçe uv add komutuyla güncellenecek
+dependencies = []

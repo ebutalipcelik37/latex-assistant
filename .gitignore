@@ -1,0 +1,41 @@
+# uv tarafından yönetilen yerel Python sanal ortamı
+.venv/
+
+# Python tarafından oluşturulan önbellek dosyaları
+__pycache__/
+*.pyc
+*.pyo
+
+# Test ve kod kontrol araçlarının önbellekleri
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Gizli API anahtarları ve ortam değişkenleri
+.env
+.env.*
+
+# Gizli bilgi içermeyen örnek ortam dosyası paylaşılabilir
+!.env.example
+
+# Orijinal dokümanlar ve yerel işlenmiş veriler
+data/raw/
+data/processed/
+
+# Yeniden oluşturulabilir ChromaDB vektör veri tabanı
+data/chroma/
+
+# Notebook geçici kayıtları
+.ipynb_checkpoints/
+
+# Paketleme ve derleme çıktıları
+build/
+dist/
+*.egg-info/
+
+# Yerel log dosyaları
+*.log
+
+# İşletim sistemi tarafından oluşturulan dosyalar
+Thumbs.db
+.DS_Store
