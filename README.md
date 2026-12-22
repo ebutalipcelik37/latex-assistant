@@ -130,6 +130,8 @@ aşamalı olarak gerçekleştirilecektir.
 | Testing | pytest | Proposed |
 | UI / Interface | Streamlit | Proposed |
 | Evaluation | LLM-only vs. RAG + LLM | Planned |
+| LLM Provider | Groq |	Confirmed |
+| LLM Model |	GPT-OSS 120B |	Confirmed |
 
 LLM sağlayıcısı, model, embedding modeli ve
 diğer teknik seçenekler ilgili geliştirme
@@ -373,7 +375,7 @@ bu bölüm güncellenecektir.
 
 ## 12. Project Status
 
-**Status:** In Progress
+**Status:** LLM and API Integration
 
 **Current Stage:** Project Foundation and Documentation
 

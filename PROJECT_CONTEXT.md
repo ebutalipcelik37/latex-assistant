@@ -184,6 +184,8 @@ belirlenecektir.
 - Architecture: Modular Architecture
 - Development Strategy: Incremental Development
 - LLM Integration: API-based
+- LLM Provider: Groq
+- LLM Model: GPT-OSS 120B
 
 ### Proposed Technical Choices
 

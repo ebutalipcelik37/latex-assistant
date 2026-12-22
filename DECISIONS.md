@@ -459,13 +459,41 @@ edilecektir.
 **Status:** Confirmed
 
 ---
+## D012 — LLM Model and API Provider Selection
+
+**Decision:**
+
+GPT-OSS 120B modelinin Groq API üzerinden kullanılması.
+
+**Reasoning:**
+
+- Matematiksel ve akademik içeriklerde başarılı olması.
+- LaTeX ve BibTeX üretim yeteneği.
+- Altı senaryolu ön değerlendirmede 10/12 puan alması.
+- Yerel yüksek performanslı GPU gerektirmemesi.
+- Kontrollü API maliyeti ve kullanım kolaylığı.
+
+**Alternatives considered:**
+
+- GPT-OSS 20B.
+- Yerel dil modeli kullanımı.
+- Alternatif API sağlayıcıları.
+
+**Consequence:**
+
+LLM-only ve RAG tabanlı üretim süreçlerinde başlangıç modeli olarak openai/gpt-oss-120b kullanılacaktır.
+
+API entegrasyonu, model parametreleri, çıktı doğrulama ve hata yönetimi sonraki geliştirme aşamalarında gerçekleştirilecektir.
+
+**Status:** Confirmed
+
+---
 
 ## Pending Technical Decisions
 
 Aşağıdaki konular ilgili geliştirme aşamalarında
 değerlendirilecektir:
 
-- LLM API sağlayıcısı ve model seçimi.
 - RAG framework seçimi.
 - Doküman parser seçimi.
 - Bilgi tabanı dokümanlarının seçimi.

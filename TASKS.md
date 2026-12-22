@@ -9,11 +9,11 @@ olarak güncellenecektir.
 
 ## Project Status
 
-- Current Phase: Project Foundation
-- Current Stage: 3.3 - Project Documentation
-- Current Focus: Başlangıç dokümantasyonunun hazırlanması
-- Target Version: v0.1.0
-- Last Updated: 2026-12-21
+- Current Phase: Core Implementation
+- Current Stage: 4.4 - LLM and API Integration
+- Current Focus: API, token ve model parametreleri
+- Target Version: v0.2.0
+- Last Updated: 2026-12-22
 
 Repository:
 https://github.com/ebutalipcelik37/latex-assistant
@@ -47,8 +47,7 @@ student/ebutalib-celik
 
 ## In Progress
 
-- [ ] Aşama 3.3: Başlangıç proje dokümantasyonunu
-  tamamlamak.
+- [x] Aşama 4.4 API, token, mesajlar ve model parametreleri.
 
 ## Blocked
 
@@ -88,6 +87,7 @@ bilinen engel bulunmamaktadır.
 - [x] Teknik proje altyapısının ilk commit'inin oluşturulması.
 - [x] Başlangıç dokümantasyon commit'inin oluşturulması.
 - [x] İlk proje commit'lerinin GitHub'a gönderilmesi.
+- [X] LLM sağlayıcısını ve modelini belirlemek.
 ---
 
 ## Phase 1 — Problem Definition and Scope
@@ -101,8 +101,8 @@ bilinen engel bulunmamaktadır.
 - [x] GitHub repository ve öğrenci branch'i oluşturmak.
 - [x] Geliştirme ortamını hazırlamak.
 - [x] Proje mimarisini planlamak.
-- [ ] Başlangıç proje dokümantasyonunu tamamlamak.
-- [ ] v0.1.0 temel proje sürümünü oluşturmak.
+- [x] Başlangıç proje dokümantasyonunu tamamlamak.
+- [x] v0.1.0 temel proje sürümünü oluşturmak.
 
 ## Phase 2 — Data and Documents
 
@@ -131,7 +131,7 @@ bilinen engel bulunmamaktadır.
 
 ## Phase 4 — Core Implementation
 
-- [ ] LLM API sağlayıcısını ve modeli seçmek.
+- [x] LLM API sağlayıcısını ve modeli seçmek.
 - [ ] Güvenli LLM API istemcisi geliştirmek.
 - [ ] İlk LaTeX dönüşüm promptunu hazırlamak.
 - [ ] LLM-only LaTeX Converter geliştirmek.
@@ -209,17 +209,26 @@ göre yürütülecektir.
 
 - [x] 3.1 Proje klasör yapısının kesinleştirilmesi.
 - [x] 3.2 uv ile Python projesinin başlatılması.
-- [ ] 3.3 Proje dokümantasyonunun tamamlanması.
+- [x] 3.3 Proje dokümantasyonunun tamamlanması.
   - [x] PROJECT_CONTEXT.md
   - [x] DECISIONS.md
-  - [ ] TASKS.md
-  - [ ] README.md
-  - [ ] CHANGELOG.md
-- [ ] 3.4 İlk proje commit'leri ve sürüm oluşturma.
+  - [x] TASKS.md
+  - [x] README.md
+  - [x] CHANGELOG.md
+- [x] 3.4 İlk proje commit'leri ve sürüm oluşturma.
 
 ### Stage 4 — LLM and API Integration
 
-- [ ] LLM ve API entegrasyonu.
+### Stage 4 — LLM and API Integration
+
+- [x] 4.1 LLM araştırması ve model adayının belirlenmesi.
+- [x] 4.2 Model performansının ön değerlendirilmesi.
+- [x] 4.3 Model ve API sağlayıcısının kesinleştirilmesi.
+- [ ] 4.4 API, token, mesajlar ve model parametreleri.
+- [ ] 4.5 Groq bağlantısı ve ilk API testi.
+- [ ] 4.6 Modüler ve güvenli LLM istemcisinin geliştirilmesi.
+- [ ] 4.7 Hata yönetimi ve entegrasyon testleri.
+- [ ] 4.8 Dokümantasyon ve GitHub commit işlemleri.
 
 ### Stage 5 — Prompt Engineering
 
@@ -283,8 +292,8 @@ göre yürütülecektir.
 
 | Stage | Target Version | Description | Status |
 |---|---|---|---|
-| 1-3 | v0.1.0 | Project Foundation | In Progress |
-| 4-5 | v0.2.0 | LLM Integration and LaTeX Converter | Planned |
+| 1-3 | v0.1.0 | Project Foundation | Completed |
+| 4-5 | v0.2.0 | LLM Integration and LaTeX Converter | In Progress |
 | 6 | v0.3.0 | Structured Output and Validation | Planned |
 | 7-9 | v0.4.0 | Document Processing and Chunking | Planned |
 | 10-11 | v0.5.0 | Embedding and Vector Store | Planned |

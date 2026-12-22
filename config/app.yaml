@@ -1,0 +1,7 @@
+# Büyük dil modeli ayarları
+llm:
+  model: "openai/gpt-oss-120b"
+  temperature: 0.6
+  reasoning_effort: "medium"
+  max_completion_tokens: 2048
+  timeout_seconds: 30.0
