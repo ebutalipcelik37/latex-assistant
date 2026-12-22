@@ -86,7 +86,8 @@ bilinen engel bulunmamaktadır.
 - [x] PROJECT_CONTEXT.md başlangıç sürümünün hazırlanması.
 - [x] DECISIONS.md başlangıç sürümünün hazırlanması.
 - [x] Teknik proje altyapısının ilk commit'inin oluşturulması.
-
+- [x] Başlangıç dokümantasyon commit'inin oluşturulması.
+- [x] İlk proje commit'lerinin GitHub'a gönderilmesi.
 ---
 
 ## Phase 1 — Problem Definition and Scope

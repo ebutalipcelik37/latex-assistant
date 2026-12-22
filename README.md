@@ -377,7 +377,7 @@ bu bölüm güncellenecektir.
 
 **Current Stage:** Project Foundation and Documentation
 
-**Target Initial Version:** v0.1.0
+**Version:** v0.1.0
 
 **Target Final Version:** v1.0.0
 

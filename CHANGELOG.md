@@ -23,7 +23,7 @@ etmektedir.
 
 ---
 
-## [Unreleased] — Project Foundation
+## [v0.1.0] — 2026-12-22 — Project Foundation
 
 Target Version: v0.1.0
 
