@@ -1,11 +1,14 @@
+
 import os
 from pathlib import Path
 from time import perf_counter
 from dataclasses import dataclass
+
 import groq
 import yaml
 from dotenv import load_dotenv
 from groq import Groq
+
 
 class LLMConfigurationError(ValueError):
     """LLM yapılandırmasıyla ilgili hataları temsil eder."""
@@ -26,6 +29,7 @@ class LLMResponse:
     total_tokens: int | None
     elapsed_time: float
     finish_reason: str
+
     @property
     def is_complete(self) -> bool:
         """Yanıtın normal tamamlanıp tamamlanmadığını kontrol eder."""
@@ -50,8 +54,7 @@ class LLMClient:
         if config_path is None:
             config_path = project_root / "config" / "app.yaml"
 
-        # YAML dosyasındaki LLM ayarlarını oku.
-        # Yapılandırma dosyasını oku ve doğrula.
+        # YAML dosyasındaki LLM ayarlarını oku ve doğrula.
         self.settings = self._load_settings(config_path)
 
         # Gizli API anahtarını ortam değişkenlerinden yükle.
@@ -62,7 +65,8 @@ class LLMClient:
         # API anahtarı tanımlanmamışsa işlemi durdur.
         if not api_key or not api_key.strip():
             raise LLMConfigurationError(
-                "GROQ_API_KEY bulunamadı." )
+                "GROQ_API_KEY bulunamadı."
+            )
 
         # Groq API istemcisini oluştur.
         self.client = Groq(
@@ -88,7 +92,7 @@ class LLMClient:
                 "YAML dosyasının sözdizimi hatalı."
             ) from exc
 
-        # Ana yapılandırmanın ve llm bölümünün varlığını kontrol et.
+        # Ana yapılandırmanın geçerliliğini kontrol et.
         if not isinstance(config, dict):
             raise LLMConfigurationError(
                 "Yapılandırma dosyası geçersiz."
@@ -110,7 +114,7 @@ class LLMClient:
             "timeout_seconds"
         ]
 
-        # Eksik parametreleri belirle.
+        # Eksik model parametrelerini belirle.
         for key in required_keys:
             if key not in settings:
                 raise LLMConfigurationError(
@@ -163,36 +167,57 @@ class LLMClient:
 
         return settings
 
-
     def generate(
         self,
-        user_prompt: str,
-        system_prompt: str | None = None
+        messages: list[dict[str, str]]
     ) -> LLMResponse:
-        """Kullanıcı isteğini modele gönderir ve sonucu döndürür."""
+        """Hazırlanmış mesaj listesini modele gönderir ve yanıtı döndürür."""
 
-        # Modele gönderilecek mesaj listesini oluştur.
-        messages = []
+        # Mesajların boş olmayan bir liste olduğunu doğrula.
+        if not isinstance(messages, list) or not messages:
+            raise ValueError(
+                "Mesaj listesi boş veya geçersiz."
+            )
 
-        # Sistem mesajı verilmişse ilk sıraya ekle.
-        if system_prompt:
-            messages.append({
-                "role": "system",
-                "content": system_prompt
-            })
+        # Uygulamamızın desteklediği mesaj rollerini tanımla.
+        allowed_roles = ("system", "user", "assistant")
 
-        # Kullanıcı mesajını ekle.
-        messages.append({
-            "role": "user",
-            "content": user_prompt
-        })
+        # API isteğinden önce her mesajı doğrula.
+        for index, message in enumerate(messages, start=1):
+
+            # Her mesaj bir sözlük olmalıdır.
+            if not isinstance(message, dict):
+                raise ValueError(
+                    f"{index}. mesaj geçersiz."
+                )
+
+            # Mesajın gerekli alanlarını kontrol et.
+            if set(message.keys()) != {"role", "content"}:
+                raise ValueError(
+                    f"{index}. mesajın alanları geçersiz."
+                )
+
+            # Mesaj rolünün desteklendiğini doğrula.
+            role = message["role"]
+
+            if role not in allowed_roles:
+                raise ValueError(
+                    f"{index}. mesajın rolü geçersiz."
+                )
+
+            # Mesaj içeriğinin boş olmayan bir metin olduğunu doğrula.
+            content = message["content"]
+
+            if not isinstance(content, str) or not content.strip():
+                raise ValueError(
+                    f"{index}. mesajın içeriği boş veya geçersiz."
+                )
 
         # Yanıt süresini ölçmeye başla.
         start_time = perf_counter()
 
         # Groq API üzerinden dil modeline istek gönder.
         try:
-            # Dil modeline API isteğini gönder.
             response = self.client.chat.completions.create(
                 model=self.settings["model"],
                 messages=messages,
@@ -228,7 +253,6 @@ class LLMClient:
             raise LLMRequestError(
                 "Groq API isteği başarısız."
             ) from exc
-
 
         # Geçen süreyi hesapla.
         elapsed_time = perf_counter() - start_time

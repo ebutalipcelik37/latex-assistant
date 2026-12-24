@@ -1,5 +1,7 @@
+from pyexpat.errors import messages
 from types import SimpleNamespace
 from unittest.mock import Mock
+from xmlrpc import client
 
 import pytest
 import groq
@@ -80,10 +82,14 @@ def test_successful_response(config_file, fake_groq):
 
     client = llm_client.LLMClient(config_path=config_file)
 
-    response = client.generate(
-        user_prompt="Test",
-        system_prompt="You are an assistant."
-    )
+    messages = [
+    {"role": "system", "content": "You are an assistant."},
+    {"role": "user", "content": "Example question"},
+    {"role": "assistant", "content": "Example answer"},
+    {"role": "user", "content": "Test"}
+    ]
+
+    response = client.generate(messages)
 
     assert response.content == "Test successful."
     assert response.model == "openai/gpt-oss-120b"
@@ -96,9 +102,12 @@ def test_successful_response(config_file, fake_groq):
     request = fake_groq.chat.completions.create.call_args.kwargs
 
     assert request["messages"] == [
-        {"role": "system", "content": "You are an assistant."},
-        {"role": "user", "content": "Test"}
+    {"role": "system", "content": "You are an assistant."},
+    {"role": "user", "content": "Example question"},
+    {"role": "assistant", "content": "Example answer"},
+    {"role": "user", "content": "Test"}
     ]
+    fake_groq.chat.completions.create.assert_called_once()
 
 
 def test_missing_config(tmp_path, fake_groq):
@@ -166,7 +175,9 @@ def test_incomplete_response(
 
     client = llm_client.LLMClient(config_path=config_file)
 
-    response = client.generate("Test")
+    response = client.generate([
+    {"role": "user", "content": "Test"}
+    ])
 
     assert response.is_complete is False
 
@@ -213,4 +224,81 @@ def test_api_errors(
         llm_client.LLMRequestError,
         match=expected_message
     ):
-        client.generate("Test")
+        client.generate([
+        {"role": "user", "content": "Test"}
+        ])
+
+
+@pytest.mark.parametrize(
+    "messages, expected_message",
+    [
+        # Geçersiz mesaj listesi
+        (None, "Mesaj listesi boş veya geçersiz"),
+
+        # Boş mesaj listesi
+        ([], "Mesaj listesi boş veya geçersiz"),
+
+        # Liste yerine metin gönderilmesi
+        ("Test", "Mesaj listesi boş veya geçersiz"),
+
+        # Sözlük yerine metin içeren mesaj
+        (["Test"], "mesaj geçersiz"),
+
+        # Eksik mesaj alanı
+        (
+            [{"role": "user"}],
+            "mesajın alanları geçersiz"
+        ),
+
+        # Desteklenmeyen ek mesaj alanı
+        (
+            [{
+                "role": "user",
+                "content": "Test",
+                "name": "example"
+            }],
+            "mesajın alanları geçersiz"
+        ),
+
+        # Desteklenmeyen mesaj rolü
+        (
+            [{"role": "admin", "content": "Test"}],
+            "mesajın rolü geçersiz"
+        ),
+
+        # Boşluklardan oluşan mesaj içeriği
+        (
+            [{"role": "user", "content": "   "}],
+            "mesajın içeriği boş veya geçersiz"
+        ),
+
+        # Metin yerine sayısal mesaj içeriği
+        (
+            [{"role": "user", "content": 123}],
+            "mesajın içeriği boş veya geçersiz"
+        )
+    ]
+)
+def test_invalid_messages(
+    config_file,
+    fake_groq,
+    messages,
+    expected_message
+):
+    """Geçersiz mesajların API isteğinden önce reddedildiğini test eder."""
+
+    # Test ortamındaki LLMClient nesnesini oluştur.
+    client = llm_client.LLMClient(
+        config_path=config_file
+    )
+
+    # Geçersiz mesaj nedeniyle ValueError bekle.
+    with pytest.raises(
+        ValueError,
+        match=expected_message
+    ):
+        client.generate(messages)
+
+    # Hatalı mesajların API'ye gönderilmediğini doğrula.
+    fake_groq.chat.completions.create.assert_not_called()
+
