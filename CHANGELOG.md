@@ -23,6 +23,47 @@ etmektedir.
 
 ---
 
+## [v0.2.0] — 2026-12-24 — LLM Integration and LaTeX Converter
+
+
+
+### Added
+
+- Groq API üzerinden GPT-OSS 120B entegrasyonu; ön model değerlendirmesi 10/12.
+- YAML model ayarları (app.yaml), ortam değişkeninden GROQ_API_KEY yükleme ve API hata yönetimi.
+- LLMClient, LLMResponse, yanıt tamamlanma kontrolü, model/token/süre ölçümü.
+- Türkçe System Prompt, dinamik User Prompt ve beş few-shot mesaj çifti içeren prompts.yaml.
+- PromptBuilder: YAML doğrulama, yer tutucuların denetimi, mesaj listesinin hazırlanması.
+- LaTeXConverter servisi: Dependency Injection, tamamlanma kontrolü ve LaTeXConversionError.
+- LLM-only gerçek uçtan uca dönüşüm desteği.
+- 10 senaryolu YAML pilot veri seti ve dry-run/gerçek evaluation betiği.
+- Zaman damgalı üç JSON deney kaydı, model ayarları, SHA-256 özetleri ve manuel üç kriterli puanlama.
+- 53 başarılı otomatik test: 20 LLMClient, 23 PromptBuilder, 10 LaTeXConverter.
+
+### Changed
+
+- generate(user_prompt, system_prompt) arayüzü tek generate(messages) metoduna dönüştürüldü; eski imza tutulmadı.
+- İlk prompt pilotunda 28/30 puan elde edildi. T06 ve T10 hatalarına yönelik iki kural eklendi; hedefli tekrar 6/6, tam tekrar 30/30 puan aldı.
+- Aşama 4–5 dokümantasyonu sürüm geçişinde topluca güncellendi.
+- Aynı pilot senaryolar için ilk/tam tekrar toplam token 14.798/19.980 ve ortalama istek süresi 0,709/2,305 sn olarak kaydedildi.
+
+### Security
+
+- API anahtarı Python/YAML içine yazılmadan ortam değişkeninden yüklenir.
+- Mesaj listesi, rol ve içerik API isteğinden önce doğrulanır; geçersiz girdiler için model isteği oluşturulmaz.
+- Gizli olmayan sentetik pilot kayıtları sürüm geçmişine dahil edilmiş, hassas akademik içerikler ve gerçek API anahtarları kapsam dışında tutulmuştur.
+
+### Notes
+
+- Geliştirme commit'leri: 159ae09, 639403d, 00e744c, 891ebc6.
+- Gerçek pilot değerlendirmede her iki tam koşuda 10/10 API yanıtı tamamlanmıştır.
+- 30/30 aynı pilot veri setinde manuel değerlendirmedir; derleme doğrulaması veya bağımsız başarı ölçümü değildir.
+- Zero-shot/few-shot karşılaştırması yapılmamıştır; LLM-only/RAG karşılaştırması Aşama 15'te planlıdır.
+- Structured output, LaTeX doğrulaması, RAG altyapısı, Reference Formatter ve UI henüz tamamlanmamıştır.
+- Sürüm hazırlığında pyproject.toml, uv.lock, son testler ve Git tag tutarlılığı doğrulanacaktır.
+
+---
+
 ## [v0.1.0] — 2026-12-22 — Project Foundation
 
 Target Version: v0.1.0
@@ -86,7 +127,7 @@ Target Version: v0.1.0
   modüllerinin implementasyonuna henüz
   başlanmamıştır.
 - İlk hedef proje sürümü v0.1.0'dır.
-- Final MVP hedefi v1.0.0'dır.
+- pyproject.toml ve uv.lock sürüm uyumluluğu, 53 otomatik test ve evaluation dry-run doğrulanmıştır.
 
 ---
 

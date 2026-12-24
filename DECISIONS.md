@@ -154,7 +154,7 @@ Doküman hazırlama, retrieval ve uygulama yönetimi
 yerel ortamda gerçekleştirilecektir.
 
 LLM sağlayıcısı ve model seçimi daha sonra
-yapılacaktır. API kullanımı sırasında maliyet,
+yapılacaktır (D012 ile Groq / GPT-OSS 120B olarak kesinleşmiştir). API kullanımı sırasında maliyet,
 erişim ve veri gizliliği dikkate alınacaktır.
 
 **Status:** Confirmed
@@ -407,7 +407,7 @@ tutulacaktır.
 
 .env.example dosyası gerçek anahtar içermeyecektir.
 Sağlayıcıya özgü ortam değişkenleri LLM sağlayıcısı
-belirlendikten sonra tanımlanacaktır.
+belirlendikten sonra tanımlanacaktır. Groq için bu değişken `GROQ_API_KEY` olarak belirlenmiştir; örnek dosya gerçek anahtar içermemelidir.
 
 Harici API hizmetlerine gönderilen veriler
 açısından da gizlilik koşulları değerlendirilecektir.
@@ -483,7 +483,111 @@ GPT-OSS 120B modelinin Groq API üzerinden kullanılması.
 
 LLM-only ve RAG tabanlı üretim süreçlerinde başlangıç modeli olarak openai/gpt-oss-120b kullanılacaktır.
 
-API entegrasyonu, model parametreleri, çıktı doğrulama ve hata yönetimi sonraki geliştirme aşamalarında gerçekleştirilecektir.
+API entegrasyonu, model parametreleri ve hata yönetimi Aşama 4–5 kapsamında uygulanmıştır. Yapılandırılmış çıktı ve derleme/doğrulama altyapısı sonraki aşamalarda gerçekleştirilecektir.
+
+**Status:** Confirmed
+
+---
+
+## D013 — YAML Prompt Management and Few-shot Messages
+
+**Decision:**
+
+Türkçe System Prompt, dinamik User Prompt şablonu ve beş few-shot girdi/çıktı örneği `config/prompts.yaml` içinde merkezi olarak yönetilir. Örnekler ayrı user/assistant mesaj çiftleri olarak tek API isteğinde gönderilir.
+
+**Reasoning:**
+
+- Talimat, örnek ve kullanıcı girdisini ayrı tutmak; akademik içeriği korumak.
+- Promptları Python kodundan bağımsız düzenlemek.
+- RAG bağlamının ileride aynı mesaj hazırlama altyapısına eklenmesini kolaylaştırmak.
+
+**Alternatives considered:**
+
+- Örnekleri tek System Prompt içine yerleştirmek.
+- Promptları doğrudan Python kodunda tanımlamak.
+- Zero-shot ile few-shot arasında ayrı bir karşılaştırma yapmak.
+
+**Consequence:**
+
+`PromptBuilder`, YAML'ı yükler ve doğrular; dinamik alanları doldurur ve mesaj listesi oluşturur. Beş örnekle toplam 12 mesaj hazırlanır. Kurallar LLM'in içerik çözmesini, özetlemesini veya uydurmasını engellemeye yöneliktir; tek başına doğruluk veya güvenlik garantisi değildir. Çıktı varsayılan olarak ham LaTeX parçasıdır. Zero-shot/few-shot karşılaştırması yerine LLM-only/RAG karşılaştırmasına odaklanılacaktır.
+
+**Status:** Confirmed
+
+---
+
+## D014 — LLM Client Interface and Service Architecture
+
+**Decision:**
+
+`LLMClient.generate(messages: list[dict[str, str]])` tek üretim arayüzü olarak kullanılır. `LaTeXConverter` servisi `PromptBuilder` ve `LLMClient` bağımlılıklarını Dependency Injection ile yönetir ve `LLMResponse` döndürür.
+
+**Reasoning:**
+
+- Mesaj hazırlama ile API iletişimini birbirinden ayırmak.
+- Mevcut LLM istemcisini RAG ve Reference Formatter için yeniden kullanabilmek.
+- Gerçek API olmadan servis ve hata testlerini yapabilmek.
+- Token, model ve süre bilgisini korumak.
+
+**Alternatives considered:**
+
+- Eski generate(user_prompt, system_prompt) metodunun yanında ikinci bir generate_messages metodu.
+- Tek sınıfta prompt, API ve dönüşüm mantığını birleştirmek.
+- Servisten yalnızca LaTeX metni döndürmek.
+
+**Consequence:**
+
+Eski generate imzası v0.x geliştirme döneminde değiştirilmiş ve çağrıları uyarlanmıştır; ikinci bir üretim metodu tutulmaz. Mesaj listesi ve rolleri API öncesinde doğrulanır. LLMResponse yanıtın tamamlanmasını kontrol eder; LaTeXConversionError tamamlanmayan yanıtı saklar. API hataları üst katmana iletilir. Tamamlanma, LaTeX derlenebilirliğinin garantisi değildir. 20 LLMClient, 23 PromptBuilder ve 10 servis testi (53 toplam) doğrulanmıştır.
+
+**Status:** Confirmed
+
+---
+
+## D015 — Pilot Evaluation and Prompt Refinement
+
+**Decision:**
+
+10 senaryolu YAML tabanlı LaTeX pilot veri seti ve gerçek model değerlendirme betiği kullanılır. İçerik, LaTeX ve talimat kriterleri manuel olarak 0/1 puanlanır. Teknik tamamlanma, doğruluk, süre ve token tüketimi ayrı kaydedilir.
+
+**Reasoning:**
+
+- Model çıktısının biçim ve anlam açısından değerlendirilmesi.
+- Eşdeğer LaTeX sözdizimlerinin katı string eşitliğiyle yanlış reddedilmesini önlemek.
+- Sonraki RAG deneyleri için ölçülebilir bir altyapı oluşturmak.
+
+**Alternatives considered:**
+
+- Sadece manuel terminal örnekleri.
+- Katı string eşitliğine dayalı puanlama.
+- İlk aşamada tam otomatik derleme veya LLM-as-judge.
+- Modeli veya model parametrelerini değiştirmek.
+
+**Consequence:**
+
+`data/evals/latex_cases.yaml` ve `scripts/evaluate_latex.py` kullanılır; dry-run API isteği göndermez. Deneyler zaman damgası, model ayarları ve veri seti/prompt SHA-256 özetleriyle JSON olarak kaydedilir. Beklenen kriterler modele gönderilmez. İlk 10 test 28/30, T06/T10 hedefli tekrar 6/6, iyileştirilmiş 10 test 30/30 almıştır. T06 için ek ara işlem yasağı, T10 için açıklayıcı cümleleri koruma kuralı eklenmiştir. Model ayarları değiştirilmemiştir. Bu sonuçlar aynı pilot veri setine aittir; bağımsız nihai değerlendirme veya derleme doğrulaması değildir. Küçük, sentetik ve anahtar içermeyen üç pilot JSON kaydı Git'e alınmıştır; bu, D010'un gizlilik ve büyük/yeniden üretilebilir veri kısıtlarını değiştirmez. Gelecekteki değerlendirmede bağımsız senaryolar kullanılacaktır.
+
+**Status:** Confirmed
+
+---
+
+## D016 — Documentation and Version Checkpoints
+
+**Decision:**
+
+Beş proje belgesi her küçük alt aşama yerine sürüm geçişlerinde topluca güncellenir; anlamlı geliştirme commit'leri aşamalar boyunca korunur.
+
+**Reasoning:**
+
+- Dokümantasyonu gerçek ve anlamlı sürüm değişiklikleriyle tutarlı tutmak.
+- Gereksiz belge commit'lerini azaltırken gerçek geliştirme geçmişini korumak.
+
+**Alternatives considered:**
+
+- Her alt aşamada tüm dokümantasyonu düzenlemek.
+- Dokümantasyonu yalnızca final tesliminde hazırlamak.
+
+**Consequence:**
+
+Aşama 4–5 geliştirmeleri v0.2.0 sürüm hazırlığında belgelenir. Son test, pyproject.toml, uv.lock, sürüm commit'i ve Git tag tutarlılığı doğrulanır. Belge ve sürüm durumu gerçekleşen çalışmayı yansıtır; etiket oluşturulmadan yayımlandığı iddia edilmez. Bu karar D011'deki artımlı commit yaklaşımını korur.
 
 **Status:** Confirmed
 
@@ -503,7 +607,7 @@ değerlendirilecektir:
 - Vector store seçimi.
 - Retrieval stratejisi ve top-k değeri.
 - Structured output ve doğrulama yöntemleri.
-- Evaluation veri seti ve metrikleri.
+- Bağımsız nihai LLM-only/RAG evaluation veri seti ve metrikleri (pilot yöntem D015 kapsamında belirlenmiştir).
 - Kullanıcı arayüzü teknolojisi.
 
 Bu konulardaki başlangıç önerileri kesinleşmiş

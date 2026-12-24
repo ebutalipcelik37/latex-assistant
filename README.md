@@ -57,25 +57,32 @@ hedeflenmektedir.
 
 ## 3. Solution Approach
 
-Proje, güvenilir akademik dokümanlardan ilgili
-kuralların getirilmesi ve büyük dil modeline bağlam
-olarak verilmesi yaklaşımına dayanmaktadır.
+Mevcut çalışan akış LLM-only LaTeX Converter'dır. Güvenilir akademik dokümanlardan kural getiren RAG altyapısı sonraki aşamalarda eklenecektir.
 
-Planlanan RAG pipeline aşağıdaki bileşenlerden
-oluşmaktadır:
+### Implemented Architecture — LLM-only
 
-1. Document ingestion
-2. Parsing and preprocessing
-3. Metadata extraction
-4. Chunking
-5. Embedding
-6. Vector store
-7. Retrieval
-8. Prompt construction
-9. LLM response generation
-10. Output validation
+```mermaid
+flowchart TD
+    A[User Input and Format Options] --> B[LaTeXConverter]
+    C[config/prompts.yaml] --> D[PromptBuilder]
+    B --> D
+    D --> E[System + Few-shot + User Messages]
+    E --> F[LLMClient.generate]
+    G[config/app.yaml] --> F
+    F --> H[Groq API / GPT-OSS 120B]
+    H --> I[LLMResponse]
+    I --> J{Response complete?}
+    J -->|Yes| K[Raw LaTeX and Metrics]
+    J -->|No| L[LaTeXConversionError]
+```
 
-### Architecture Summary
+- `PromptBuilder`: YAML doğrulama, dinamik prompt şablonu ve beş few-shot örneğinden mesaj listesi hazırlama. Toplam 12 mesaj tek API isteğinde gönderilir.
+- `LLMClient`: Ortam değişkenine dayalı anahtar yönetimi, model ayarları, mesaj doğrulama, API çağrısı ve hata yönetimi.
+- `LLMResponse`: İçerik, model, token sayıları, geçen süre ve tamamlanma bilgisi.
+- `LaTeXConverter`: Dependency Injection ile iş akışını yönetir ve tamamlanmayan yanıtı hata olarak bildirir.
+- Evaluation: YAML pilot veri seti, JSON deney kaydı, manuel üç kriterli puanlama.
+
+### Architecture Summary — Planned RAG
 
 ```mermaid
 flowchart TD
@@ -83,90 +90,74 @@ flowchart TD
     B --> C[Chunking and Metadata]
     C --> D[Embedding]
     D --> E[Vector Store]
-
     F[User Input] --> G[Request Processing]
     G --> H{Generation Mode}
-
     H -->|LLM-only| J[Prompt Construction]
     H -->|RAG| I[Retrieval]
     E --> I
     I --> J
-
     J --> K[LLM Generation]
     K --> L[Output Validation]
     L --> M[LaTeX Output]
     L --> N[Reference and BibTeX Output]
 ```
 
-İki temel kullanım senaryosu ortak RAG ve LLM
-altyapısından yararlanacaktır.
-
-Basit dönüşümlerde doğrudan LLM kullanımı da
-desteklenecektir.
-
-LLM-only ve RAG + LLM yöntemleri karşılaştırmalı
-olarak değerlendirilecektir.
-
-Bu şema projenin hedef mimarisini göstermektedir.
-Bileşenlerin implementasyonu geliştirme sürecinde
-aşamalı olarak gerçekleştirilecektir.
+Bu ikinci şema hedef mimaridir; retrieval, Reference Formatter ve yapılandırılmış çıktı doğrulaması henüz tamamlanmamıştır. RAG'ın katkısı Aşama 15'te bağımsız senaryolar üzerine karşılaştırmalı olarak ölçülecektir.
 
 ## 4. Tech Stack
 
 | Component | Choice | Status |
 |---|---|---|
-| Language | Python 3.12 | Confirmed |
+| Language | Python 3.12.16 (3.12 family) | Implemented |
 | Development Environment | Windows / VS Code | Confirmed |
-| Dependency Management | uv | Confirmed |
-| Project Configuration | TOML | Confirmed |
-| Application Configuration | YAML | Confirmed |
-| Version Control | Git / GitHub | Confirmed |
-| LLM Integration | API-based | Confirmed |
+| Dependency Management | uv / uv.lock | Implemented |
+| Project Configuration | TOML | Implemented |
+| Application Configuration | YAML / PyYAML | Implemented |
+| Version Control | Git / GitHub | Implemented |
+| LLM Integration | Groq Python SDK / API | Implemented |
+| LLM Model | openai/gpt-oss-120b | Confirmed |
+| API Key Management | python-dotenv / GROQ_API_KEY | Implemented |
+| Prompt Engineering | YAML / few-shot message pairs | Implemented |
+| Testing | pytest / unittest.mock | Implemented |
+| Evaluation | YAML, JSON, manual scoring | Implemented (pilot) |
 | RAG Framework | LangChain or alternative | Proposed |
 | Document Parser | PyMuPDF | Proposed |
 | Embedding | Sentence Transformers | Proposed |
 | Vector DB | ChromaDB | Proposed |
 | Structured Output | Pydantic | Proposed |
-| Testing | pytest | Proposed |
 | UI / Interface | Streamlit | Proposed |
-| Evaluation | LLM-only vs. RAG + LLM | Planned |
-| LLM Provider | Groq |	Confirmed |
-| LLM Model |	GPT-OSS 120B |	Confirmed |
 
-LLM sağlayıcısı, model, embedding modeli ve
-diğer teknik seçenekler ilgili geliştirme
-aşamalarında kesinleştirilecektir.
+Başlangıç model ayarları `config/app.yaml` içinde: temperature 0.6, reasoning_effort medium, max_completion_tokens 2048, timeout_seconds 30.0. Gelecekteki bileşenler ilgili aşamalarda değerlendirilecektir.
 
 ## 5. Project Structure
 
-### Planned Folder Structure
+### Current Folder Structure (v0.2.0 hazırlığı)
 
 ```text
 latex-assistant/
 ├── app/
 │   ├── __init__.py
-│   ├── main.py
-│   ├── ui.py
-│   ├── ingestion/
-│   ├── retrieval/
 │   ├── generation/
-│   ├── services/
-│   ├── validation/
-│   └── evaluation/
+│   │   ├── __init__.py
+│   │   ├── llm_client.py
+│   │   └── prompt_builder.py
+│   └── services/
+│       ├── __init__.py
+│       └── latex_converter.py
 ├── config/
 │   ├── app.yaml
-│   ├── retrieval.yaml
 │   └── prompts.yaml
 ├── data/
-│   ├── raw/
-│   ├── processed/
-│   ├── chroma/
 │   └── evals/
-├── docs/
-│   ├── architecture/
-│   └── examples/
-├── notebooks/
+│       ├── latex_cases.yaml
+│       └── results/
+│           └── llm_only_*.json
+├── scripts/
+│   └── evaluate_latex.py
 ├── tests/
+│   ├── test_llm_client.py
+│   ├── test_prompt_builder.py
+│   └── test_latex_converter.py
 ├── README.md
 ├── PROJECT_CONTEXT.md
 ├── TASKS.md
@@ -175,32 +166,30 @@ latex-assistant/
 ├── pyproject.toml
 ├── uv.lock
 ├── .python-version
-├── .env.example
 └── .gitignore
 ```
 
-Bu klasör yapısı hedef mimariyi göstermektedir.
-Dosyalar ve modüller ihtiyaç duyuldukça
-oluşturulacaktır.
+Yerel .env ve .venv paylaşılmaz. Anahtar içermeyen .env.example dosyasının varlığı sürüm hazırlığında doğrulanacaktır. Şema doğrulanmış mevcut bileşenleri gösterir; ileride oluşturulacak klasörleri varmış gibi göstermez.
+
+### Planned Folder Structure
+
+Ingestion, retrieval, validation, evaluation, bilgi tabanı veri klasörleri (raw/processed/chroma), kullanıcı arayüzü ve gerektiğinde docs/notebooks/retrieval.yaml ilgili aşamalarda eklenecektir.
 
 ### Folder Descriptions
 
-- `app/`: Uygulamanın Python kaynak kodları.
-- `config/`: Model, retrieval ve prompt ayarları.
-- `data/`: Dokümanlar, işlenmiş veriler ve
-  değerlendirme veri setleri.
-- `docs/`: Mimari açıklamalar ve kullanım örnekleri.
-- `notebooks/`: Küçük deneyler ve prototip çalışmaları.
+- `app/`: Python kaynak kodları; generation ve services katmanları.
+- `config/`: Model ayarları ve promptlar.
+- `data/evals/`: Pilot test girdileri ve gerçek değerlendirme sonuçları.
+- `scripts/`: Değerlendirme betiği.
 - `tests/`: Otomatik yazılım testleri.
 
 ### Project Documentation
 
-- `PROJECT_CONTEXT.md`: Proje kapsamı, hedefler,
-  varsayımlar ve riskler.
-- `DECISIONS.md`: Teknik ve mimari kararlar.
+- `PROJECT_CONTEXT.md`: Kapsam, hedefler, varsayımlar ve riskler.
+- `DECISIONS.md`: Teknik ve mimari karar geçmişi.
 - `TASKS.md`: Görev ve geliştirme takibi.
-- `CHANGELOG.md`: Önemli sürüm değişiklikleri.
-- `README.md`: Proje tanıtımı ve kullanım rehberi.
+- `CHANGELOG.md`: Sürüm değişiklikleri.
+- `README.md`: Tanıtım ve kullanım rehberi.
 
 ## 6. Setup
 
@@ -243,61 +232,66 @@ uv sync --locked
 
 ### Environment Variables
 
-LLM entegrasyonunda gerekli API anahtarları,
-yerel ortam değişkenleri üzerinden yönetilecektir.
+Proje ana dizininde yerel bir `.env` dosyası oluşturun ve kendi Groq API anahtarınızı tanımlayın:
 
-Sağlayıcıya özgü değişkenler LLM sağlayıcısı
-belirlendikten sonra `.env.example` dosyasında
-tanımlanacaktır.
+```dotenv
+GROQ_API_KEY=
+```
 
-Gerçek API anahtarlarını içeren `.env` dosyası
-GitHub repository'sine eklenmeyecektir.
+Boş değer yerine yalnızca kendi yerel dosyanızda gerçek anahtarı yazın. Alternatif olarak ortam değişkenini güvenli biçimde tanımlayabilirsiniz. Gerçek anahtar, `.env`, yerel çalışma ortamı ve hassas akademik belgeler Git'e gönderilmemelidir. API'ye iletilen içerikler için veri gizliliği ve paylaşım izinlerini kontrol edin.
 
 ## 7. Run Instructions
 
-Proje şu anda başlangıç geliştirme aşamasındadır.
+Python sürümü ve otomatik testler (gerçek API isteği yok):
 
-Mevcut çalışma ortamını doğrulamak için:
-
-```bash
+```powershell
 uv run --locked python --version
+uv run --locked python -m pytest -v
 ```
 
-Beklenen Python sürümü:
+Geliştirme ortamında son doğrulanan sonuç 53 passed (20 LLMClient, 23 PromptBuilder, 10 LaTeXConverter).
 
-```text
-Python 3.12.x
+Gerçek LaTeX dönüşümü (geçerli API anahtarı gerekir):
+
+```powershell
+uv run --locked python -c "from app.services.latex_converter import LaTeXConverter; result = LaTeXConverter().convert('I = ∫₀¹ x e^(-x²) dx'); print(result.content)"
 ```
 
-LaTeX Converter, Reference Formatter, RAG pipeline
-ve kullanıcı arayüzünün çalıştırma komutları
-ilgili modüller geliştirildikten sonra buraya
-eklenecektir.
+Pilot veri setini API isteği olmadan doğrulamak:
+
+```powershell
+uv run --locked python -m scripts.evaluate_latex --dry-run
+```
+
+Gerçek model değerlendirmesini çalıştırmak:
+
+```powershell
+uv run --locked python -m scripts.evaluate_latex
+```
+
+Son komut 10 senaryoya kadar gerçek model isteği gönderir; token tüketir. Bir API hatası olursa yeni istekleri durdurur ve o ana kadarki sonuçları saklar. Zaman damgalı JSON sonuç dosyaları `data/evals/results/` altında oluşturulur. Model yanıtlarını değerlendirme kriterleriyle manuel karşılaştırmak gerekir.
+
+Reference Formatter, RAG ve web arayüzü henüz kullanıma açılmamıştır.
 
 ## 8. Example Input / Output
 
-Aşağıdaki örnekler projenin hedeflenen davranışını
-göstermektedir. Henüz uygulama tarafından
-üretilmiş test sonuçları değildir.
-
-### Example 1 — LaTeX Converter
+### Example 1 — LaTeX Converter (gerçek pilot çıktı, T02)
 
 **Input:**
 
-Bir fonksiyonun ikinci türevi f''(x) = 2x + 3
-olarak verilmiştir.
+`I = ∫₀¹ x e^(-x²) dx`
 
-**Expected Output:**
+**Output:**
 
 ```latex
-Bir fonksiyonun ikinci türevi
-\begin{equation}
-    f''(x) = 2x + 3
-\end{equation}
-olarak verilmiştir.
+\[
+I = \int_{0}^{1} x\,e^{-x^{2}}\,dx
+\]
 ```
 
-### Example 2 — Reference Formatter
+İntegral çözülmeden LaTeX biçimine dönüştürülmüştür. Bu örnek son 10 senaryolu gerçek deneyden alınmıştır.
+
+### Example 2 — Reference Formatter (planlanan örnek)
 
 **Input:**
 
@@ -319,48 +313,60 @@ olarak verilmiştir.
 }
 ```
 
-İkinci örnek, yalnızca çıktı formatını göstermek
-amacıyla hazırlanmış kurgusal bir bibliyografik
-kayıttır.
+İkinci örnek kurgusaldır ve henüz uygulama tarafından üretilmemiştir.
 
-Gerçek uygulama çıktıları geliştirme ve
-değerlendirme aşamalarında eklenecektir.
+### Pilot Evaluation Results
+
+Manuel puanlama: her senaryoda içerik, LaTeX ve talimat kriterleri için 0/1; 10 senaryo için maksimum 30 puan.
+
+| Metric | Initial prompt | Refined prompt |
+|---|---:|---:|
+| Completed requests | 10/10 | 10/10 |
+| Manual score | 28/30 (%93,33) | 30/30 (%100) |
+| All criteria passed | 8/10 | 10/10 |
+| Total input tokens | 12.884 | 17.810 |
+| Total output tokens | 1.914 | 2.170 |
+| Total tokens | 14.798 | 19.980 |
+| Mean elapsed time (s) | 0,709 | 2,305 |
+| Median elapsed time (s) | 0,391 | 0,634 |
+
+T06 (ek matematiksel ara adım) ve T10 (eksik açıklayıcı cümle) ilk deneyde birer puan kaybetmiştir. İki kural eklenerek prompt iyileştirilmiş ve hedefli T06/T10 tekrarı 6/6 puan almıştır. Son tam koşuda 30/30 elde edilmiştir. Tek koşu, küçük veri seti ve değişken API süreleri nedeniyle anlamlı istatistiksel üstünlük veya nedensel performans iddiası yapılmamaktadır.
+
+Deney kayıtları (24 Aralık 2026):
+
+- [İlk pilot koşu](data/evals/results/llm_only_20261224T165913_673226Z.json)
+- [T06/T10 hedefli tekrar](data/evals/results/llm_only_20261224T170620_702377Z.json)
+- [İyileştirilmiş tam koşu](data/evals/results/llm_only_20261224T170923_874566Z.json)
+
+JSON kayıtları model ayarlarını, veri seti ve prompt özetlerini (SHA-256), girdileri, çıktıları, süreleri, token bilgilerini ve manuel kriter puanlarını saklar. Aynı pilot girdiler prompt iyileştirmesinde kullanılmıştır; Aşama 15 için bağımsız nihai değerlendirme gerekir. LaTeX derleyicisiyle doğrulama henüz yapılmamıştır.
 
 ## 9. Key Features
 
-Planlanan temel özellikler:
+**Çalışan özellikler:**
 
-- Akademik metinden LaTeX kodu üretimi.
-- Matematiksel ifadelerin LaTeX'e dönüştürülmesi.
-- Akademik içeriğin ve mevcut atıfların korunması.
-- Standart referans stillerine göre biçimlendirme.
-- İndekslenmiş dergi kılavuzlarının kullanılması.
-- BibTeX kayıtlarının oluşturulması.
-- Eksik bibliyografik bilgilerin bildirilmesi.
-- RAG destekli çıktı üretimi.
-- Metadata destekli retrieval.
-- LaTeX ve referans çıktı doğrulaması.
-- LLM-only ve RAG tabanlı yöntemlerin karşılaştırılması.
-- Basit kullanıcı arayüzü.
+- Akademik metin, denklem ve tablo gibi içeriklerden ham LaTeX parçası üretimi.
+- Beş few-shot örneği ve dinamik biçim tercihiyle dönüşüm.
+- İçeriği ve mevcut LaTeX/atıfları korumaya yönelik prompt kuralları.
+- YAML yapılandırması, çoklu mesaj destekli LLMClient ve modüler dönüşüm servisi.
+- API hata yönetimi, yanıt tamamlanma kontrolü, token ve süre ölçümü.
+- Dry-run ve gerçek pilot değerlendirme; 53 başarılı otomatik test.
+
+**Planlanan özellikler:**
+
+- Referans biçimlendirme ve BibTeX üretimi.
+- Bilgi tabanı, metadata, embedding, vector store ve RAG.
+- Structured output ve LaTeX sözdizimi/derleme doğrulaması.
+- LLM-only/RAG karşılaştırması ve basit web arayüzü.
 
 ## 10. Limitations
 
-- Proje başlangıçta sınırlı bir doküman
-  koleksiyonuyla geliştirilecektir.
-- Tüm dergi ve yayıncı referans stillerinin
-  desteklenmesi hedeflenmemektedir.
-- LLM çıktılarının akademik doğruluğu her
-  durumda garanti edilemez.
-- Üretilen LaTeX ve bibliyografik çıktılar
-  kullanıcı tarafından kontrol edilmelidir.
-- API erişimi, maliyet ve internet bağlantısı
-  sistem kullanımını etkileyebilir.
-- Görüntüden matematiksel ifade çıkarma
-  MVP kapsamında değildir.
-- Proje henüz başlangıç geliştirme aşamasındadır.
-
-Gerçek test ve değerlendirme sonuçlarına göre
-bu bölüm güncellenecektir.
+- Bu aşamada yalnızca LLM-only LaTeX Converter çalışmaktadır; RAG, Reference Formatter, structured output ve UI henüz uygulanmamıştır.
+- LLM yanıtının tamamlanması, akademik doğruluk veya derlenebilirliği garanti etmez. Çıktılar kullanıcı tarafından incelenmelidir.
+- Pilot 30/30, on senaryodaki manuel puanlamadır; bağımsız benchmark veya genel doğruluk oranı değildir. Model cevapları farklı çalıştırmalarda değişebilir.
+- LaTeX ortamları gerekli paketleri/ortam tanımlarını gerektirebilir (ör. amsmath, amsthm, graphicx ve theorem/theorem* tanımı). Şekil dosyası veya bibliyografya dış kaynak olarak mevcut olmalıdır. Otomatik derleme kontrolü yapılmamıştır.
+- Biçim tercihleri şimdilik servis düzeyinde metin olarak alınır; kontrollü arayüz seçenekleri ve kapsamlı güvenlik doğrulaması sonraki aşamalardır.
+- API erişimi, maliyet, gecikme ve veri gizliliği dikkate alınmalıdır.
+- Tüm dergi/referans stilleri veya büyük ölçekli benchmark hedeflenmemektedir. Math OCR ve fine-tuning MVP kapsamında değildir.
 
 ## 11. Future Improvements
 
@@ -375,26 +381,13 @@ bu bölüm güncellenecektir.
 
 ## 12. Project Status
 
-**Status:** LLM and API Integration
+**Status:** LLM-only LaTeX Converter implemented
 
-**Current Stage:** Project Foundation and Documentation
+**Current Stage:** 5.6 — Version Checkpoint
 
-**Version:** v0.1.0
+**Version:** v0.2.0
 
 **Target Final Version:** v1.0.0
-
-Proje, öğretim elemanı tarafından onaylanmış
-18 aşamalı öğrenme ve geliştirme planına uygun
-şekilde geliştirilmektedir.
-
-Başlangıç ortamı kurulmuş ve doğrulanmıştır.
-
-Henüz LaTeX Converter, Reference Formatter ve
-RAG pipeline implementasyonu tamamlanmamıştır.
-
-Güncel görevler TASKS.md, teknik kararlar
-DECISIONS.md ve sürüm değişiklikleri CHANGELOG.md
-dosyaları üzerinden takip edilecektir.
 
 ## 13. Repository Workflow
 

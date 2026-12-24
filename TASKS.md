@@ -10,29 +10,24 @@ olarak güncellenecektir.
 ## Project Status
 
 - Current Phase: Core Implementation
-- Current Stage: 4.4 - LLM and API Integration
-- Current Focus: API, token ve model parametreleri
-- Target Version: v0.2.0
-- Last Updated: 2026-12-22
+- Current Stage: 5.6 — Documentation and Version Preparation
+- Current Focus: Aşama 4–5 dokümantasyonunun toplu güncellenmesi ve sürüm doğrulaması
+- Last verified tag: v0.2.0
+- Target Version: v0.3.0
+- Last Updated: 2026-12-24
+- Last verified development commit: `891ebc6` (evaluation ve prompt iyileştirmesi)
 
-Repository:
-https://github.com/ebutalipcelik37/latex-assistant
+Repository: https://github.com/ebutalipcelik37/latex-assistant
 
-Development Branch:
-student/ebutalib-celik
+Development Branch: `student/ebutalib-celik`
+
+Aşama 1–4 ve 5.1–5.5 tamamlandı. Sürüm commit'i ve v0.2.0 etiketinin
+oluşturulması/doğrulanması 5.6 kapsamında henüz beklemektedir.
 
 ---
 
 ## Backlog
 
-- [ ] README.md başlangıç sürümünü hazırlamak.
-- [ ] CHANGELOG.md başlangıç sürümünü hazırlamak.
-- [ ] Gizli bilgi içermeyen .env.example dosyasını hazırlamak.
-- [ ] Başlangıç proje klasör yapısını tamamlamak.
-- [ ] İlk proje commit'lerini oluşturmak.
-- [ ] v0.1.0 sürümünü GitHub üzerinde işaretlemek.
-- [ ] LLM sağlayıcısını ve modelini belirlemek.
-- [ ] LLM-only LaTeX Converter geliştirmek.
 - [ ] Structured output ve doğrulama altyapısını kurmak.
 - [ ] Bilgi tabanı dokümanlarını belirlemek.
 - [ ] Ingestion ve preprocessing geliştirmek.
@@ -41,13 +36,16 @@ student/ebutalib-celik
 - [ ] Retrieval altyapısını geliştirmek.
 - [ ] Tam RAG zincirini oluşturmak.
 - [ ] Reference Formatter modülünü tamamlamak.
-- [ ] Karşılaştırmalı evaluation gerçekleştirmek.
+- [ ] Bağımsız test girdileriyle LLM-only ve RAG karşılaştırmasını yapmak.
 - [ ] Kullanıcı arayüzünü geliştirmek.
 - [ ] Final testlerini ve sunumu hazırlamak.
 
 ## In Progress
 
-- [x] Aşama 4.4 API, token, mesajlar ve model parametreleri.
+- [ ] Aşama 5.6: Güncellenen belgeleri ve manuel değerlendirme puanlarını yerel projeye uygulamak.
+- [ ] `.env.example` dosyasının mevcut olduğunu ve yalnızca boş `GROQ_API_KEY` örneği içerdiğini doğrulamak.
+- [ ] Proje sürümünü ve uv.lock dosyasını v0.2.0 ile uyumlu hale getirmek.
+- [ ] Son regression testleri, sürüm commit'i, push, tag ve tag doğrulaması.
 
 ## Blocked
 
@@ -87,7 +85,23 @@ bilinen engel bulunmamaktadır.
 - [x] Teknik proje altyapısının ilk commit'inin oluşturulması.
 - [x] Başlangıç dokümantasyon commit'inin oluşturulması.
 - [x] İlk proje commit'lerinin GitHub'a gönderilmesi.
-- [X] LLM sağlayıcısını ve modelini belirlemek.
+- [x] README.md ve CHANGELOG.md başlangıç sürümlerini oluşturmak.
+- [x] v0.1.0 temel sürümünü etiketlemek ve GitHub'a göndermek.
+- [x] LLM sağlayıcısını ve modelini belirlemek (Groq / GPT-OSS 120B; ön değerlendirme 10/12).
+- [x] YAML yapılandırmalı LLMClient ve LLMResponse geliştirmek.
+- [x] Ortam değişkeninden API anahtarı okumak ve API hata yönetimini sağlamak.
+- [x] LLMClient için başlangıçta 11 otomatik test çalıştırmak.
+- [x] Dönüşüm kurallarını, system/user promptlarını ve beş few-shot örneğini tasarlamak.
+- [x] config/prompts.yaml ve PromptBuilder geliştirmek (23 test; toplam 34 test).
+- [x] generate(messages) metoduna geçmek ve LLMClient testlerini uyarlamak (20 test; toplam 43 test).
+- [x] Dependency Injection ile LaTeXConverter servisini geliştirmek (10 servis testi).
+- [x] İlk gerçek uçtan uca LaTeX dönüşümünü doğrulamak.
+- [x] 10 senaryolu pilot veri seti ve evaluation betiğini geliştirmek.
+- [x] İlk gerçek değerlendirmeyi gerçekleştirmek (28/30).
+- [x] Promptu iki kural ile iyileştirmek ve T06/T10'u tekrar test etmek (6/6).
+- [x] On senaryoyu tekrar değerlendirmek (30/30; manuel puanlama).
+- [x] 53/53 otomatik regression testini doğrulamak.
+- [x] Üç ham deney sonucunu ve ilgili geliştirmeleri GitHub'a göndermek (`891ebc6`).
 ---
 
 ## Phase 1 — Problem Definition and Scope
@@ -111,7 +125,8 @@ bilinen engel bulunmamaktadır.
 - [ ] Desteklenecek referans stillerini seçmek.
 - [ ] Dergi ve yayıncı referans kılavuzlarını belirlemek.
 - [ ] Dokümanların kullanım ve paylaşım izinlerini incelemek.
-- [ ] Örnek kullanıcı girdilerini hazırlamak.
+- [x] İlk 10 LaTeX pilot test girdisini hazırlamak.
+- [ ] Nihai karşılaştırma için bağımsız LaTeX ve referans girdileri hazırlamak.
 - [ ] Doküman biçimlerini incelemek.
 - [ ] Parsing ve preprocessing yaklaşımını belirlemek.
 - [ ] Metadata alanlarını tanımlamak.
@@ -126,15 +141,16 @@ bilinen engel bulunmamaktadır.
 - [ ] Retrieval yaklaşımını belirlemek.
 - [ ] Metadata filtreleme stratejisini belirlemek.
 - [ ] Top-k parametresini değerlendirmek.
-- [ ] Prompt şablonlarını tasarlamak.
+- [x] LLM-only LaTeX prompt şablonlarını tasarlamak.
+- [ ] RAG bağlamı ve Reference Formatter için prompt şablonlarını tasarlamak.
 - [ ] Context construction yaklaşımını belirlemek.
 
 ## Phase 4 — Core Implementation
 
 - [x] LLM API sağlayıcısını ve modeli seçmek.
-- [ ] Güvenli LLM API istemcisi geliştirmek.
-- [ ] İlk LaTeX dönüşüm promptunu hazırlamak.
-- [ ] LLM-only LaTeX Converter geliştirmek.
+- [x] Ortam değişkeni ve hata yönetimi kullanan LLM API istemcisi geliştirmek.
+- [x] İlk LaTeX dönüşüm promptunu hazırlamak.
+- [x] LLM-only LaTeX Converter geliştirmek.
 - [ ] Structured output altyapısı oluşturmak.
 - [ ] Doküman yükleme modülünü geliştirmek.
 - [ ] Parsing ve preprocessing modülünü geliştirmek.
@@ -152,20 +168,26 @@ bilinen engel bulunmamaktadır.
 
 ## Phase 5 — Testing and Improvement
 
-- [ ] Evaluation veri setini hazırlamak.
-- [ ] Beklenen sonuçları ve değerlendirme kriterlerini
-  belirlemek.
-- [ ] Unit testleri oluşturmak.
-- [ ] Integration testlerini gerçekleştirmek.
+- [x] LaTeX Converter pilot evaluation veri setini hazırlamak.
+- [ ] Nihai bağımsız evaluation veri setini hazırlamak.
+- [x] Pilot testlerin beklenen sonuçlarını ve üç değerlendirme kriterini belirlemek.
+- [ ] Nihai karşılaştırmanın kriterlerini ve test kapsamını kesinleştirmek.
+- [x] LLMClient, PromptBuilder ve LaTeXConverter için unit testleri oluşturmak.
+- [ ] Sonraki modüllerin unit testlerini oluşturmak.
+- [x] LLM-only servis entegrasyon testlerini gerçekleştirmek.
+- [ ] RAG ve referans bileşenlerinin entegrasyon testlerini gerçekleştirmek.
 - [ ] Retrieval doğruluğunu değerlendirmek.
-- [ ] LaTeX çıktı doğruluğunu değerlendirmek.
+- [x] LaTeX çıktı doğruluğunu 10 senaryolu pilot testte manuel değerlendirmek.
+- [ ] Bağımsız senaryolarla ve derleme kontrolüyle LaTeX değerlendirmesini genişletmek.
 - [ ] Referans biçimlendirme doğruluğunu değerlendirmek.
 - [ ] Bibliyografik bilgilerin korunmasını kontrol etmek.
 - [ ] Uygun örneklerde LaTeX derlenebilirliğini
   kontrol etmek.
 - [ ] LLM-only ve RAG + LLM yöntemlerini karşılaştırmak.
-- [ ] Eksik bilgi ve hata senaryolarını test etmek.
-- [ ] Prompt iyileştirmelerini gerçekleştirmek.
+- [x] LLM-only LaTeX kapsamında eksik atıf, geçersiz girdi ve API hata senaryolarını test etmek.
+- [ ] Reference Formatter ve RAG için eksik bilgi/hata senaryolarını test etmek.
+- [x] Pilot sonuçlarına göre LaTeX dönüşüm promptunu iyileştirmek.
+- [ ] İlerleyen modüllerde gerektiğinde prompt iyileştirmeleri uygulamak.
 - [ ] Güvenlik kontrollerini tamamlamak.
 - [ ] Kod tekrarlarını ve gereksiz bileşenleri azaltmak.
 
@@ -219,20 +241,26 @@ göre yürütülecektir.
 
 ### Stage 4 — LLM and API Integration
 
-### Stage 4 — LLM and API Integration
-
 - [x] 4.1 LLM araştırması ve model adayının belirlenmesi.
 - [x] 4.2 Model performansının ön değerlendirilmesi.
 - [x] 4.3 Model ve API sağlayıcısının kesinleştirilmesi.
-- [ ] 4.4 API, token, mesajlar ve model parametreleri.
-- [ ] 4.5 Groq bağlantısı ve ilk API testi.
-- [ ] 4.6 Modüler ve güvenli LLM istemcisinin geliştirilmesi.
-- [ ] 4.7 Hata yönetimi ve entegrasyon testleri.
-- [ ] 4.8 Dokümantasyon ve GitHub commit işlemleri.
+- [x] 4.4 API, token, mesajlar ve model parametreleri.
+- [x] 4.5 Groq bağlantısı ve ilk API testi.
+- [x] 4.6 Modüler ve güvenli LLM istemcisinin geliştirilmesi.
+- [x] 4.7 Hata yönetimi ve entegrasyon testleri.
+- [x] 4.8 LLM geliştirme commit ve push işlemleri (159ae09); sürüm dokümantasyonu 5.6'da topluca hazırlanır.
 
-### Stage 5 — Prompt Engineering
+### Stage 5 — Prompt Engineering and LLM-only LaTeX Converter
 
-- [ ] Prompt Engineering ve LLM-only LaTeX Converter.
+- [x] 5.1 Prompt Engineering ve dönüşüm kuralları.
+- [x] 5.2 System Prompt, User Prompt ve few-shot tasarımı.
+- [x] 5.3 YAML tabanlı prompt yönetimi ve PromptBuilder (639403d).
+- [x] 5.4 LaTeXConverter servisi ve çoklu mesaj desteği (00e744c).
+- [x] 5.5 Pilot değerlendirme, prompt iyileştirmesi ve regression testleri (891ebc6).
+- [x] 5.6 Dokümantasyonun yerel projeye aktarılması, sürüm doğrulaması, commit ve v0.2.0 etiketi.
+
+Not: Pilot değerlendirme 30/30 puandır; bağımsız nihai benchmark veya derleme doğrulaması değildir.
+Zero-shot/few-shot karşılaştırması kapsamdan çıkarılmıştır; Aşama 15'te LLM-only/RAG karşılaştırması yapılacaktır.
 
 ### Stage 6 — Structured Output
 
@@ -293,7 +321,7 @@ göre yürütülecektir.
 | Stage | Target Version | Description | Status |
 |---|---|---|---|
 | 1-3 | v0.1.0 | Project Foundation | Completed |
-| 4-5 | v0.2.0 | LLM Integration and LaTeX Converter | In Progress |
+| 4-5 | v0.2.0 | LLM Integration and LaTeX Converter | Check Point |
 | 6 | v0.3.0 | Structured Output and Validation | Planned |
 | 7-9 | v0.4.0 | Document Processing and Chunking | Planned |
 | 10-11 | v0.5.0 | Embedding and Vector Store | Planned |
@@ -333,7 +361,8 @@ Target: Day 10
 Target: Day 20
 
 - [ ] Retrieval pipeline çalışıyor.
-- [ ] Prompt ve LLM entegrasyonu tamamlandı.
+- [x] LLM-only prompt ve LLM entegrasyonu tamamlandı.
+- [ ] RAG bağlamı ile prompt ve LLM entegrasyonu tamamlandı.
 - [ ] İlk uçtan uca RAG demosu alınabiliyor.
 
 ### Milestone 4 — MVP Improvement
