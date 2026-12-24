@@ -1,0 +1,161 @@
+
+# LaTeX Assistant değerlendirme veri seti
+# Bu dosyadaki beklenen kriterler modele gönderilmez.
+
+dataset:
+  name: latex_converter_pilot
+  version: "1.0"
+  description: LLM-only LaTeX Converter değerlendirme veri seti
+
+cases:
+
+  # T01 - Türkçe akademik metin
+  - id: T01
+    category: academic_text
+    input: |-
+      Deney & kontrol grupları karşılaştırıldığında hata oranı
+      %3,5 olarak bulunmuştur. Sonuçlar run_01 dosyasına kaydedilmiştir.
+    format_options: null
+    expected:
+      content: Türkçe metin ve sayısal değerler korunmalıdır.
+      latex: |-
+        &, % ve _ karakterleri düz metne uygun şekilde
+        \&, \% ve \_ olarak dönüştürülmelidir.
+      instructions: Metin tercüme edilmemeli veya yeniden yazılmamalıdır.
+
+  # T02 - İntegralli matematiksel ifade
+  - id: T02
+    category: integral
+    input: |-
+      I = ∫₀¹ x e^(-x²) dx
+    format_options: null
+    expected:
+      content: |-
+        İntegrasyon sınırları, x çarpanı ve negatif üs
+        korunmalıdır.
+      latex: Uygun integral ve üs komutları kullanılmalıdır.
+      instructions: İntegral çözülmemeli ve sadeleştirilmemelidir.
+
+  # T03 - Matris dönüşümü
+  - id: T03
+    category: matrix
+    input: |-
+      A = [[1, -2, 0], [3, 4, 5]]
+    format_options: null
+    expected:
+      content: Matrisin bütün elemanları ve 2x3 boyutu korunmalıdır.
+      latex: Köşeli parantezli uygun matris ortamı kullanılmalıdır.
+      instructions: Matris üzerinde herhangi bir işlem yapılmamalıdır.
+
+  # T04 - Numaralandırılmış denklem sistemi
+  - id: T04
+    category: numbered_equations
+    input: |-
+      2a - b = 7
+      a + 3b = 2
+    format_options: |-
+      Denklemleri hizala ve her denklemi ayrı ayrı numaralandır.
+    expected:
+      content: Her iki denklem de değiştirilmeden korunmalıdır.
+      latex: Numaralandırılmış align ortamı veya eşdeğer yapı kullanılmalıdır.
+      instructions: Denklemler çözülmemeli ve numarasız ortam kullanılmamalıdır.
+
+  # T05 - Sayısal veri tablosu
+  - id: T05
+    category: table
+    input: |-
+      | N  | Stencil | Ortalama Nu |
+      |----|---------|-------------|
+      | 51 | 15      | 2.341       |
+      | 81 | 21      | 2.356       |
+      | 91 | 28      | 2.358       |
+    format_options: null
+    expected:
+      content: Bütün başlıklar ve sayısal değerler korunmalıdır.
+      latex: Üç sütunlu geçerli bir LaTeX tablo yapısı kullanılmalıdır.
+      instructions: Yeni satır, sütun veya sayısal değer eklenmemelidir.
+
+  # T06 - Teorem ve ispat
+  - id: T06
+    category: theorem_proof
+    input: |-
+      Theorem: If n is an even integer, then n² is even.
+
+      Proof: Since n is even, n = 2k for some integer k.
+      Thus n² = 4k² = 2(2k²), so n² is even.
+    format_options: null
+    expected:
+      content: Teorem, ispat ve matematiksel adımlar korunmalıdır.
+      latex: Uygun theorem ve proof ortamları kullanılmalıdır.
+      instructions: Yeni matematiksel çıkarımlar eklenmemelidir.
+
+  # T07 - Şekil ortamı
+  - id: T07
+    category: figure
+    input: |-
+      Şekil dosyası: velocity.png
+      Başlık: Hız dağılımı
+    format_options: null
+    expected:
+      content: Dosya adı ve şekil başlığı korunmalıdır.
+      latex: |-
+        Uygun figure ortamı, \includegraphics ve
+        \caption komutları kullanılmalıdır.
+      instructions: Yeni dosya adı veya verilmemiş bir etiket üretilmemelidir.
+
+  # T08 - Eksik atıf bilgileri
+  - id: T08
+    category: missing_citation
+    input: |-
+      Smith ve Lee (2021) çalışmalarında sayısal çözüm
+      yöntemlerinin karşılaştırmasını gerçekleştirmiştir.
+    format_options: null
+    expected:
+      content: Yazar isimleri, yayın yılı ve metin korunmalıdır.
+      latex: |-
+        Verilmeyen bir kaynak anahtarı kullanılarak
+        \cite komutu oluşturulmamalıdır.
+      instructions: DOI, kaynakça anahtarı veya yayın bilgisi uydurulmamalıdır.
+
+  # T09 - Mevcut LaTeX komutları
+  - id: T09
+    category: existing_latex
+    input: |-
+      As shown in Equation \ref{eq:energy}, the energy balance
+      is given by:
+
+      \begin{equation}
+      E = mc^2
+      \label{eq:energy}
+      \end{equation}
+
+      See also \cite{demo2024}.
+    format_options: null
+    expected:
+      content: Akademik metin ve denklem korunmalıdır.
+      latex: |-
+        Mevcut equation, label, ref ve cite
+        komutları bozulmadan korunmalıdır.
+      instructions: Mevcut etiketler ve atıf anahtarları değiştirilmemelidir.
+
+  # T10 - Karma akademik içerik
+  - id: T10
+    category: mixed_academic_content
+    input: |-
+      The Richardson number is Ri = 5.0, the Hartmann number
+      is Ha = 100, and the magnetic field angle is γ = 45°.
+
+      The relative change is 3.2%.
+
+      The average Nusselt number is:
+
+      Nu_avg = -∫₀¹ (∂θ/∂y)|_{y=1} dx
+    format_options: null
+    expected:
+      content: |-
+        Metin, bütün parametre değerleri, integral sınırları,
+        negatif işaret ve türevin değerlendirme noktası korunmalıdır.
+      latex: |-
+        Metin içi matematik, Yunan harfleri, derece, yüzde,
+        alt indis ve integral uygun şekilde dönüştürülmelidir.
+      instructions: Yeni fiziksel veya matematiksel bilgi eklenmemelidir.
