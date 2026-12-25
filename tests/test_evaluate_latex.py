@@ -9,13 +9,14 @@ from app.generation.llm_client import (
     LLMResponse,
     LLMRequestError
 )
-
+from app.validation.latex_validator import LaTeXValidator
 from app.models.latex_output import LaTeXOutput
 
 from app.services.latex_converter import (
     LaTeXConversionResult,
     LaTeXConversionError,
-    LaTeXOutputValidationError
+    LaTeXOutputValidationError,
+    LaTeXSyntaxValidationError
 )
 
 from scripts import evaluate_latex
@@ -126,6 +127,7 @@ def test_validation_error_evaluation(case):
     result = evaluate_latex.evaluate_case(converter, case)
 
     assert result["status"] == "validation_error"
+    assert result["validation_stage"] == "schema"
     assert result["output"] is None
     assert result["response"]["is_complete"] is True
 
@@ -150,14 +152,21 @@ def test_api_error_evaluation(case):
 
 
 def test_update_summary():
-    """Yeni değerlendirme durumlarının doğru sayıldığını test eder."""
+    """Değerlendirme durumlarının doğru sayıldığını test eder."""
 
     report = {
-        "planned_cases": 5,
+        "planned_cases": 6,
         "results": [
             {"status": "completed"},
             {"status": "incomplete"},
-            {"status": "validation_error"},
+            {
+                "status": "validation_error",
+                "validation_stage": "schema"
+            },
+            {
+                "status": "validation_error",
+                "validation_stage": "latex"
+            },
             {"status": "api_error"}
         ]
     }
@@ -165,11 +174,56 @@ def test_update_summary():
     evaluate_latex.update_summary(report)
 
     assert report["summary"] == {
-        "planned": 5,
-        "attempted": 4,
+        "planned": 6,
+        "attempted": 5,
         "completed": 1,
         "incomplete": 1,
-        "validation_errors": 1,
+        "validation_errors": 2,
+        "schema_validation_errors": 1,
+        "latex_validation_errors": 1,
         "api_errors": 1,
         "not_run": 1
     }
+
+def test_latex_syntax_error_evaluation(case):
+    """LaTeX yapısal doğrulama hatalarının kaydedilmesini test eder."""
+
+    # JSON yapısı geçerli fakat LaTeX içeriği hatalı.
+    response = make_response(
+        content=r'{"latex": "\\frac{x}{y", "warnings": []}'
+    )
+
+    output = LaTeXOutput.model_validate_json(
+        response.content
+    )
+
+    # Gerçek doğrulayıcıyla LaTeX sorunlarını tespit et.
+    issues = LaTeXValidator().validate(output.latex)
+
+    assert issues
+
+    converter = Mock()
+
+    converter.convert.side_effect = LaTeXSyntaxValidationError(
+        response=response,
+        output=output,
+        issues=issues
+    )
+
+    result = evaluate_latex.evaluate_case(converter, case)
+
+    assert result["status"] == "validation_error"
+    assert result["validation_stage"] == "latex"
+
+    # Ham API yanıtı ve hatalı LaTeX çıktısı korunmalıdır.
+    assert result["response"]["is_complete"] is True
+    assert result["output"]["latex"] == r"\frac{x}{y"
+
+    # Tespit edilen yapısal sorun kaydedilmelidir.
+    assert (
+        result["validation_errors"][0]["type"]
+        == "unclosed_brace"
+    )
+
+    # Sonuç JSON biçiminde kaydedilebilir olmalıdır.
+    json.dumps(result)

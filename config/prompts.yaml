@@ -67,7 +67,7 @@ latex_converter:
     Numarasız matematiksel ortamları tercih et.
     Kullanılabilir LaTeX parçası üret.
 
-  
+
   # Few-shot prompting için yapılandırılmış girdi-çıktı çiftleri
   few_shot_examples:
 
@@ -129,4 +129,3 @@ latex_converter:
           The RBF-FD method was presented by Celik (2026).
         warnings:
           - Citation key was not provided.
-

@@ -24,7 +24,8 @@ from app.generation.llm_client import (
 from app.services.latex_converter import (
     LaTeXConverter,
     LaTeXConversionError,
-    LaTeXOutputValidationError
+    LaTeXOutputValidationError,
+    LaTeXSyntaxValidationError
 )
 
 from app.models.latex_output import LaTeXOutput
@@ -161,6 +162,7 @@ def evaluate_case(
         "response": None,
         "output": None,
         "error": None,
+        "validation_stage": None,
         "validation_errors": [],
 
         # Puanlar daha sonra insan değerlendirmesiyle doldurulur.
@@ -208,6 +210,7 @@ def evaluate_case(
         result["response"] = serialize_response(exc.response)
 
         result["status"] = "validation_error"
+        result["validation_stage"] = "schema"
         result["error"] = str(exc)
 
         # Pydantic doğrulama hatalarının ayrıntılarını sakla.
@@ -216,6 +219,30 @@ def evaluate_case(
             include_context=False,
             include_input=False
         )
+
+    except LaTeXSyntaxValidationError as exc:
+
+        # Ham API yanıtını ve teknik bilgileri koru.
+        result["response"] = serialize_response(exc.response)
+
+        # İncelenebilmesi için yapısal kontrolü geçemeyen
+        # LaTeX çıktısını da kaydet.
+        result["output"] = exc.output.model_dump(mode="json")
+
+        result["status"] = "validation_error"
+        result["validation_stage"] = "latex"
+        result["error"] = str(exc)
+
+        # LaTeX doğrulama sorunlarını kayıt biçimine dönüştür.
+        result["validation_errors"] = [
+            {
+                "type": issue.code,
+                "msg": issue.message,
+                "position": issue.position
+            }
+            for issue in exc.issues
+        ]
+
 
     except LLMRequestError as exc:
 
@@ -247,6 +274,18 @@ def update_summary(report: dict) -> None:
     for result in results
     )
 
+    schema_validation_errors = sum(
+    result["status"] == "validation_error"
+    and result.get("validation_stage") == "schema"
+    for result in results
+    )
+
+    latex_validation_errors = sum(
+        result["status"] == "validation_error"
+        and result.get("validation_stage") == "latex"
+        for result in results
+    )
+
     api_errors = sum(
         result["status"] == "api_error"
         for result in results
@@ -258,6 +297,8 @@ def update_summary(report: dict) -> None:
         "completed": completed,
         "incomplete": incomplete,
         "validation_errors": validation_errors,
+        "schema_validation_errors": schema_validation_errors,
+        "latex_validation_errors": latex_validation_errors,
         "api_errors": api_errors,
         "not_run": report["planned_cases"] - len(results)
     }
@@ -305,6 +346,7 @@ def run_evaluation(data: dict) -> int:
         "method": "llm_only",
         "output_mode": "json_schema_strict",
         "output_schema": LaTeXOutput.model_json_schema(),
+        "latex_validation": "basic_structural_checks_v1",
         "dataset": data["dataset"],
         "model_settings": model_settings,
         "dataset_sha256": file_hash(DATASET_PATH),

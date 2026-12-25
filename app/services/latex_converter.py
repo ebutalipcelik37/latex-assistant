@@ -6,6 +6,10 @@ from dataclasses import dataclass
 from pydantic import ValidationError
 
 from app.models.latex_output import LaTeXOutput
+from app.validation.latex_validator import (
+    LaTeXValidator,
+    LaTeXValidationIssue
+)
 
 @dataclass(frozen=True)
 class LaTeXConversionResult:
@@ -49,13 +53,33 @@ class LaTeXOutputValidationError(RuntimeError):
             "LaTeX yanıtı yapılandırılmış çıktı modeline uymuyor."
         )
 
+class LaTeXSyntaxValidationError(RuntimeError):
+    """Temel LaTeX yapısal doğrulama hatalarını temsil eder."""
+
+    def __init__(
+        self,
+        response: LLMResponse,
+        output: LaTeXOutput,
+        issues: list[LaTeXValidationIssue]
+    ):
+        """Model yanıtını, çıktıyı ve tespit edilen sorunları saklar."""
+
+        self.response = response
+        self.output = output
+        self.issues = issues
+
+        super().__init__(
+            "LaTeX çıktısı temel sözdizimi kontrolünden geçemedi."
+        )
+
 class LaTeXConverter:
     """Akademik içeriğin LaTeX biçimine dönüşümünü yönetir."""
 
     def __init__(
         self,
         prompt_builder: PromptBuilder | None = None,
-        llm_client: LLMClient | None = None
+        llm_client: LLMClient | None = None,
+        validator: LaTeXValidator | None = None
     ):
         """Dönüşüm servisinin bağımlılıklarını hazırlar."""
 
@@ -74,6 +98,14 @@ class LaTeXConverter:
             llm_client
             if llm_client is not None
             else LLMClient()
+        )
+
+        # LaTeXValidator dışarıdan verilmişse mevcut nesneyi kullan.
+        # Verilmemişse varsayılan LaTeXValidator nesnesini oluştur.
+        self.validator = (
+            validator
+            if validator is not None
+            else LaTeXValidator()
         )
 
     def convert(
@@ -97,7 +129,7 @@ class LaTeXConverter:
         )
 
         # Model yanıtının tamamlanıp tamamlanmadığını kontrol et.
-        
+
         # Model yanıtının tamamlanıp tamamlanmadığını kontrol et.
         if not response.is_complete:
             raise LaTeXConversionError(response)
@@ -113,6 +145,18 @@ class LaTeXConverter:
                 response=response,
                 validation_error=exc
             ) from exc
+
+        # Doğrulanmış LaTeX içeriğinin temel yapısal
+        # doğrulamasını gerçekleştir.
+        issues = self.validator.validate(output.latex)
+
+        # Yapısal sorun tespit edildiyse hata oluştur.
+        if issues:
+            raise LaTeXSyntaxValidationError(
+                response=response,
+                output=output,
+                issues=issues
+            )
 
         # Doğrulanmış içeriği ve teknik bilgileri birleştir.
         return LaTeXConversionResult(

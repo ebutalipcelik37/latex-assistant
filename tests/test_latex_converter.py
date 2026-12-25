@@ -8,7 +8,7 @@ from app.generation.llm_client import (
     LLMResponse,
     LLMRequestError
 )
-
+from app.validation.latex_validator import LaTeXValidator
 from app.generation.prompt_builder import PromptBuilder
 
 from app.services import latex_converter
@@ -17,7 +17,8 @@ from app.services.latex_converter import (
     LaTeXConverter,
     LaTeXConversionError,
     LaTeXConversionResult,
-    LaTeXOutputValidationError
+    LaTeXOutputValidationError,
+    LaTeXSyntaxValidationError
 )
 
 
@@ -334,3 +335,100 @@ def test_conversion_with_warnings(mock_builder, mock_client):
     assert result.output.warnings == [
         "Citation key was not provided."
     ]
+
+def test_invalid_latex_syntax(mock_builder, mock_client):
+    """Geçerli JSON fakat hatalı LaTeX içeriğini test eder."""
+
+    # JSON yapısı geçerli, ancak LaTeX parantezi eksik.
+    response = make_response(
+        content=r'{"latex": "\\frac{x}{y", "warnings": []}'
+    )
+
+    mock_client.generate.return_value = response
+
+    converter = LaTeXConverter(
+        prompt_builder=mock_builder,
+        llm_client=mock_client
+    )
+
+    with pytest.raises(LaTeXSyntaxValidationError) as exc_info:
+        converter.convert("x/y")
+
+    # Orijinal API yanıtı korunmalıdır.
+    assert exc_info.value.response is response
+
+    # Hatalı LaTeX içeriği korunmalıdır.
+    assert exc_info.value.output.latex == r"\frac{x}{y"
+
+    # Beklenen doğrulama sorunu bulunmalıdır.
+    assert exc_info.value.issues[0].code == "unclosed_brace"
+
+def test_validator_dependency_injection(
+    mock_builder,
+    mock_client
+):
+    """Dışarıdan verilen doğrulayıcının kullanıldığını test eder."""
+
+    mock_validator = Mock(spec=LaTeXValidator)
+
+    # Doğrulama işleminin başarılı olduğunu varsay.
+    mock_validator.validate.return_value = []
+
+    converter = LaTeXConverter(
+        prompt_builder=mock_builder,
+        llm_client=mock_client,
+        validator=mock_validator
+    )
+
+    result = converter.convert("x² + y² = 1")
+
+    # Dışarıdan verilen doğrulayıcı kullanılmış olmalıdır.
+    assert converter.validator is mock_validator
+
+    # Ham JSON değil, LaTeX içeriği doğrulanmalıdır.
+    mock_validator.validate.assert_called_once_with(
+        result.output.latex
+    )
+
+@pytest.mark.parametrize(
+    "content, finish_reason, expected_error",
+    [
+        (
+            "Incomplete response",
+            "length",
+            LaTeXConversionError
+        ),
+        (
+            "invalid json",
+            "stop",
+            LaTeXOutputValidationError
+        )
+    ]
+)
+def test_latex_validation_skipped_on_previous_error(
+    mock_builder,
+    mock_client,
+    content,
+    finish_reason,
+    expected_error
+):
+    """Önceki doğrulama aşaması başarısızsa LaTeX kontrolünü atlar."""
+
+    mock_validator = Mock(spec=LaTeXValidator)
+
+    mock_client.generate.return_value = make_response(
+        content=content,
+        finish_reason=finish_reason
+    )
+
+    converter = LaTeXConverter(
+        prompt_builder=mock_builder,
+        llm_client=mock_client,
+        validator=mock_validator
+    )
+
+    with pytest.raises(expected_error):
+        converter.convert("Test input")
+
+    # Önceki aşama başarısızsa doğrulayıcı çağrılmamalıdır.
+    mock_validator.validate.assert_not_called()

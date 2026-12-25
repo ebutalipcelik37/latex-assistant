@@ -140,7 +140,7 @@ class PromptBuilder:
                 "Few-shot örnekleri bulunamadı veya geçersiz."
             )
 
-        
+
         # Doğrulanmış ve JSON biçimine dönüştürülmüş
         # few-shot örneklerini saklamak için liste oluştur.
         self._few_shot_examples: list[dict[str, str]] = []
