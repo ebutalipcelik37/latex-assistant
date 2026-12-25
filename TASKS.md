@@ -10,25 +10,23 @@ olarak güncellenecektir.
 ## Project Status
 
 - Current Phase: Core Implementation
-- Current Stage: 5.6 — Documentation and Version Preparation
-- Current Focus: Aşama 4–5 dokümantasyonunun toplu güncellenmesi ve sürüm doğrulaması
-- Last verified tag: v0.2.0
+- Current Stage: 6.7 — Documentation and Version Preparation
+- Current Focus: Aşama 6 dokümantasyonu ve v0.3.0 sürüm doğrulaması
+- Last verified tag: v0.2.0 (`dc5381f`)
 - Target Version: v0.3.0
-- Last Updated: 2026-12-24
-- Last verified development commit: `891ebc6` (evaluation ve prompt iyileştirmesi)
+- Last Updated: 2026-12-25
+- Last verified development commit: `0f7bbd3` (structured output pilot evaluation)
 
 Repository: https://github.com/ebutalipcelik37/latex-assistant
 
 Development Branch: `student/ebutalib-celik`
 
-Aşama 1–4 ve 5.1–5.5 tamamlandı. Sürüm commit'i ve v0.2.0 etiketinin
-oluşturulması/doğrulanması 5.6 kapsamında henüz beklemektedir.
+Aşama 1–5 ve 6.1–6.6 tamamlandı. Aşama 6.7 kapsamında sürüm commit'i ve v0.3.0 etiketinin oluşturulması/doğrulanması beklemektedir.
 
 ---
 
 ## Backlog
 
-- [ ] Structured output ve doğrulama altyapısını kurmak.
 - [ ] Bilgi tabanı dokümanlarını belirlemek.
 - [ ] Ingestion ve preprocessing geliştirmek.
 - [ ] Chunking stratejisini uygulamak.
@@ -42,10 +40,10 @@ oluşturulması/doğrulanması 5.6 kapsamında henüz beklemektedir.
 
 ## In Progress
 
-- [ ] Aşama 5.6: Güncellenen belgeleri ve manuel değerlendirme puanlarını yerel projeye uygulamak.
-- [ ] `.env.example` dosyasının mevcut olduğunu ve yalnızca boş `GROQ_API_KEY` örneği içerdiğini doğrulamak.
-- [ ] Proje sürümünü ve uv.lock dosyasını v0.2.0 ile uyumlu hale getirmek.
-- [ ] Son regression testleri, sürüm commit'i, push, tag ve tag doğrulaması.
+- [X] Aşama 6.7: Beş güncellenmiş belgeyi yerel projeye aktarmak.
+- [X] `.env.example` dosyasını ve gizli bilgi içermediğini doğrulamak.
+- [X] Proje sürümünü ve uv.lock dosyasını v0.3.0 ile uyumlu hale getirmek.
+- [X] Son regression testleri, dry-run, sürüm commit'i, push, tag ve tag doğrulaması.
 
 ## Blocked
 
@@ -102,6 +100,13 @@ bilinen engel bulunmamaktadır.
 - [x] On senaryoyu tekrar değerlendirmek (30/30; manuel puanlama).
 - [x] 53/53 otomatik regression testini doğrulamak.
 - [x] Üç ham deney sonucunu ve ilgili geliştirmeleri GitHub'a göndermek (`891ebc6`).
+- [x] v0.2.0 sürümünü hazırlamak ve etiketlemek (`dc5381f`).
+- [x] Pydantic ve JSON Schema strict mode altyapısını öğrenmek.
+- [x] LaTeXOutput modelini ve testlerini geliştirmek (`446d533`).
+- [x] Yapılandırılmış çıktı akışını LLMClient, PromptBuilder, LaTeXConverter ve evaluation betiğine entegre etmek (`5909172`).
+- [x] Temel LaTeX yapısal doğrulamasını ve hata raporlamasını geliştirmek (`24a513b`).
+- [x] 111/111 otomatik test, iki gerçek smoke test ve 10 senaryolu gerçek pilot (30/30; sıfır doğrulama/API hatası).
+- [x] Yapılandırılmış pilot değerlendirme sonucunu puanlamak ve GitHub'a göndermek (`0f7bbd3`).
 ---
 
 ## Phase 1 — Problem Definition and Scope
@@ -151,7 +156,7 @@ bilinen engel bulunmamaktadır.
 - [x] Ortam değişkeni ve hata yönetimi kullanan LLM API istemcisi geliştirmek.
 - [x] İlk LaTeX dönüşüm promptunu hazırlamak.
 - [x] LLM-only LaTeX Converter geliştirmek.
-- [ ] Structured output altyapısı oluşturmak.
+- [x] Structured output altyapısı oluşturmak.
 - [ ] Doküman yükleme modülünü geliştirmek.
 - [ ] Parsing ve preprocessing modülünü geliştirmek.
 - [ ] Chunking pipeline oluşturmak.
@@ -162,7 +167,8 @@ bilinen engel bulunmamaktadır.
 - [ ] RAG tabanlı LaTeX Converter geliştirmek.
 - [ ] Reference Formatter modülünü geliştirmek.
 - [ ] BibTeX üretimini gerçekleştirmek.
-- [ ] Çıktı doğrulama modüllerini geliştirmek.
+- [x] LaTeX Converter için schema ve temel yapısal doğrulama geliştirmek.
+- [ ] Reference Formatter doğrulamasını ve uygun örneklerde derleme kontrollerini geliştirmek.
 - [ ] Basit kullanıcı arayüzünü oluşturmak.
 - [ ] LaTeX ve BibTeX çıktılarını indirme özelliği eklemek.
 
@@ -173,6 +179,7 @@ bilinen engel bulunmamaktadır.
 - [x] Pilot testlerin beklenen sonuçlarını ve üç değerlendirme kriterini belirlemek.
 - [ ] Nihai karşılaştırmanın kriterlerini ve test kapsamını kesinleştirmek.
 - [x] LLMClient, PromptBuilder ve LaTeXConverter için unit testleri oluşturmak.
+- [x] LaTeXOutput, LaTeXValidator ve evaluation testlerini oluşturmak; regression toplamı 111.
 - [ ] Sonraki modüllerin unit testlerini oluşturmak.
 - [x] LLM-only servis entegrasyon testlerini gerçekleştirmek.
 - [ ] RAG ve referans bileşenlerinin entegrasyon testlerini gerçekleştirmek.
@@ -262,9 +269,17 @@ göre yürütülecektir.
 Not: Pilot değerlendirme 30/30 puandır; bağımsız nihai benchmark veya derleme doğrulaması değildir.
 Zero-shot/few-shot karşılaştırması kapsamdan çıkarılmıştır; Aşama 15'te LLM-only/RAG karşılaştırması yapılacaktır.
 
-### Stage 6 — Structured Output
+### Stage 6 — Structured Output and Validation
 
-- [ ] Structured output ve çıktı doğrulama.
+- [x] 6.1 Structured Output kavramı ve ihtiyaç analizi.
+- [x] 6.2 JSON Schema ve Pydantic deneyleri (2.14.4).
+- [x] 6.3 LaTeXOutput model tasarımı, doğrudan bağımlılık ve otomatik testler (`446d533`).
+- [x] 6.4 LLMClient strict schema, structured few-shot, LaTeXConverter sonucu ve evaluation entegrasyonu (`5909172`; 84 test).
+- [x] 6.5 LaTeXValidator, doğrulama hata sınıfları ve evaluation hata raporu (`24a513b`; 111 test).
+- [x] 6.6 İki gerçek smoke test, 10 senaryolu tam pilot, 30/30 manuel puan ve kayıt (`0f7bbd3`).
+- [ ] 6.7 Dokümantasyon, sürüm/lock doğrulaması, regression, GitHub ve v0.3.0 etiketi.
+
+Not: Schema ve temel LaTeX doğrulama hataları 0; derleme/bağımsız benchmark yapılmadı. Reference Formatter, RAG ve arayüz sonraki aşamalardır.
 
 ### Stage 7 — Document Ingestion
 
@@ -321,8 +336,8 @@ Zero-shot/few-shot karşılaştırması kapsamdan çıkarılmıştır; Aşama 15
 | Stage | Target Version | Description | Status |
 |---|---|---|---|
 | 1-3 | v0.1.0 | Project Foundation | Completed |
-| 4-5 | v0.2.0 | LLM Integration and LaTeX Converter | Check Point |
-| 6 | v0.3.0 | Structured Output and Validation | Planned |
+| 4-5 | v0.2.0 | LLM Integration and LaTeX Converter | Completed |
+| 6 | v0.3.0 | Structured Output and Validation | Check Point |
 | 7-9 | v0.4.0 | Document Processing and Chunking | Planned |
 | 10-11 | v0.5.0 | Embedding and Vector Store | Planned |
 | 12-13 | v0.6.0 | Retrieval and RAG Pipeline | Planned |

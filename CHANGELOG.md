@@ -23,6 +23,36 @@ etmektedir.
 
 ---
 
+## [v0.3.0] — 2026-12-25 — Structured Output and Validation
+
+
+### Added
+
+- Doğrudan Pydantic bağımlılığı ve katı `LaTeXOutput` modeli: LaTeX, ayrı warnings, zorunlu alanlar, ek alan yasağı, boş metin kontrolü.
+- Groq JSON Schema strict mode; isteğe bağlı response_model ile genel LLMClient arayüzü.
+- `LaTeXConversionResult` ile doğrulanmış çıktı ve ham LLMResponse ayrımı.
+- Bağımsız `LaTeXValidator`: temel parantez, ortam, açık matematik ayraçları ve Markdown çiti kontrolleri; yorum/literal içerik desteği.
+- Katmanlı schema ve LaTeX yapısal doğrulama hata sınıfları ve diagnostik bilgiler.
+- 111 başarılı otomatik test; önceki sürümde 53 test.
+- İki gerçek smoke test ve 10 senaryolu yapılandırılmış pilot deney kaydı.
+
+### Changed
+
+- YAML few-shot örnekleri yapılandırılmış çıktı modeline uyarlandı; beş çift, 12 mesaj korundu.
+- LaTeXConverter artık `LaTeXConversionResult` döndürür; önceki doğrudan LLMResponse servis arayüzü değiştirilmiştir.
+- Evaluation sonuçlarında ham JSON, doğrulanmış çıktı, schema/LaTeX hata ayrımı ve doğrulama yöntemi bilgisi tutulur.
+- Önceki pilot veri seti, model ayarları ve manuel üç kriter korundu; Aşama 6 pilotu 10/10 tamamlandı, 30/30 manuel puan, sıfır doğrulama/API hatası.
+- Yeni pilot toplam 20.528 token; ortalama 1,448 sn, medyan 0,470 sn. Önceki iyileştirilmiş koşu 19.980 token. Tek koşu üzerinden nedensel hız iddiası yoktur.
+
+### Notes
+
+- Geliştirme commit'leri: `446d533`, `5909172`, `24a513b`, `0f7bbd3`.
+- Pilot sonucu: `data/evals/results/llm_only_20261225T124404_282890Z.json`.
+- v0.2.0 etiketi `dc5381f` üzerinde korunur. 6.7 kapanışında sürüm/lock, regression ve Git etiketi kontrol edilecektir.
+- Schema ve temel yapısal kontrol, derlenebilirlik veya akademik doğruluğu garanti etmez. RAG, Reference Formatter, arayüz ve bağımsız değerlendirme henüz uygulanmadı.
+
+---
+
 ## [v0.2.0] — 2026-12-24 — LLM Integration and LaTeX Converter
 
 
@@ -60,7 +90,7 @@ etmektedir.
 - 30/30 aynı pilot veri setinde manuel değerlendirmedir; derleme doğrulaması veya bağımsız başarı ölçümü değildir.
 - Zero-shot/few-shot karşılaştırması yapılmamıştır; LLM-only/RAG karşılaştırması Aşama 15'te planlıdır.
 - Structured output, LaTeX doğrulaması, RAG altyapısı, Reference Formatter ve UI henüz tamamlanmamıştır.
-- Sürüm hazırlığında pyproject.toml, uv.lock, son testler ve Git tag tutarlılığı doğrulanacaktır.
+- v0.2.0 etiketi `dc5381f` commit’inde oluşturuldu.
 
 ---
 
@@ -127,7 +157,6 @@ Target Version: v0.1.0
   modüllerinin implementasyonuna henüz
   başlanmamıştır.
 - İlk hedef proje sürümü v0.1.0'dır.
-- pyproject.toml ve uv.lock sürüm uyumluluğu, 53 otomatik test ve evaluation dry-run doğrulanmıştır.
 
 ---
 

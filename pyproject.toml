@@ -4,7 +4,7 @@
 name = "latex-assistant"
 
 # Projenin mevcut geliştirme sürümü
-version = "0.2.0"
+version = "0.3.0"
 
 # Projenin kısa açıklaması
 description = "RAG-based academic LaTeX and reference formatting assistant"

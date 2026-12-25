@@ -511,7 +511,9 @@ Türkçe System Prompt, dinamik User Prompt şablonu ve beş few-shot girdi/çı
 
 `PromptBuilder`, YAML'ı yükler ve doğrular; dinamik alanları doldurur ve mesaj listesi oluşturur. Beş örnekle toplam 12 mesaj hazırlanır. Kurallar LLM'in içerik çözmesini, özetlemesini veya uydurmasını engellemeye yöneliktir; tek başına doğruluk veya güvenlik garantisi değildir. Çıktı varsayılan olarak ham LaTeX parçasıdır. Zero-shot/few-shot karşılaştırması yerine LLM-only/RAG karşılaştırmasına odaklanılacaktır.
 
-**Status:** Confirmed
+**Status:** Revised
+
+Aşama 6 ile ham few-shot çıktısı yerine yapılandırılmış JSON kullanılır; bkz. D019.
 
 ---
 
@@ -538,7 +540,9 @@ Türkçe System Prompt, dinamik User Prompt şablonu ve beş few-shot girdi/çı
 
 Eski generate imzası v0.x geliştirme döneminde değiştirilmiş ve çağrıları uyarlanmıştır; ikinci bir üretim metodu tutulmaz. Mesaj listesi ve rolleri API öncesinde doğrulanır. LLMResponse yanıtın tamamlanmasını kontrol eder; LaTeXConversionError tamamlanmayan yanıtı saklar. API hataları üst katmana iletilir. Tamamlanma, LaTeX derlenebilirliğinin garantisi değildir. 20 LLMClient, 23 PromptBuilder ve 10 servis testi (53 toplam) doğrulanmıştır.
 
-**Status:** Confirmed
+**Status:** Revised
+
+Aşama 6 ile isteğe bağlı response_model ve LaTeXConversionResult arayüzü kullanılır; bkz. D018.
 
 ---
 
@@ -593,6 +597,76 @@ Aşama 4–5 geliştirmeleri v0.2.0 sürüm hazırlığında belgelenir. Son tes
 
 ---
 
+## D017 — Structured Output and Pydantic
+
+**Decision:** Groq JSON Schema strict mode ile Pydantic tabanlı `LaTeXOutput` modeli kullanılır. Pydantic doğrudan bağımlılıktır (`>=2.14.4,<3`).
+
+**Reasoning:** Akademik LaTeX içeriğini uyarılardan ayırmak; çıktı sözleşmesini tek bir modelden üretmek ve ileride Reference Formatter gibi bileşenlere aynı yaklaşımı uygulamak.
+
+**Alternatives considered:** Ham metin, yalnızca prompt ile JSON, elle tutulan ayrı schema.
+
+**Consequence:** `latex: str`, `warnings: list[str]` zorunludur; strict tip, extra forbid ve boş/yalnızca boşluk LaTeX kontrolü uygulanır. JSON Schema Pydantic modelinden üretilir; özel boşluk validator'ı otomatik olarak schema'ya yansımaz ve yerelde çalışır. Geçerli schema akademik doğruluk anlamına gelmez.
+
+**Status:** Confirmed (`446d533`)
+
+---
+
+## D018 — Reusable Client and Validated Conversion Result
+
+**Decision:** Tek `LLMClient.generate(messages, *, response_model=None)` arayüzü korunur. İsteğe bağlı Pydantic model verilirse strict JSON Schema gönderilir; verilmezse önceki normal metin akışı kullanılabilir. LaTeXConverter, `LaTeXConversionResult` içinde doğrulanmış `output` ve ham `response` nesnelerini döndürür.
+
+**Reasoning:** API katmanını LaTeX'e özel kurallardan ayırmak, tekrar kullanımı ve Dependency Injection yaklaşımını korumak.
+
+**Alternatives considered:** İkinci generate metodu, LaTeX'e özel istemci, ham yanıtı kaybetmek.
+
+**Consequence:** `LLMResponse` korunur. Servis kullanıcısı `result.output.latex`, `result.output.warnings` ve `result.response` üzerinden bilgi alır; eski servis dönüş arayüzü v0.x döneminde değiştirilmiştir.
+
+**Status:** Confirmed (`5909172`; D014'ün revizyonu)
+
+---
+
+## D019 — Structured Few-shot Prompt Examples
+
+**Decision:** YAML içindeki beş örneğin `output` alanı yapılandırılmış model biçimine geçirilir, PromptBuilder örnekleri doğrular ve JSON olarak assistant mesajlarına aktarır.
+
+**Reasoning:** Prompt örnekleriyle API schema sözleşmesini uyumlu tutmak; modelin uyarıları LaTeX metnine karıştırmasını önlemek.
+
+**Alternatives considered:** Ham LaTeX örneklerini aynı bırakmak, JSON metnini elle kodlamak.
+
+**Consequence:** Beş few-shot çift ve 12 mesaj korunur. Pydantic doğrulaması ve JSON serileştirme ile tekrar azaltılır. Eksik citation key ayrı warnings alanında gösterilir.
+
+**Status:** Confirmed (`5909172`; D013'ün ilgili kısmının revizyonu)
+
+---
+
+## D020 — Layered Output Validation and Error Handling
+
+**Decision:** Tamamlanma kontrolünden sonra Pydantic JSON doğrulaması ve ardından bağımsız `LaTeXValidator` temel yapısal kontrolü uygulanır.
+
+**Reasoning:** Biçim, tamamlanma ve LaTeX yapısal hatalarını ayrı belirlemek; servisi test edilebilir tutmak.
+
+**Alternatives considered:** Yalnızca schema, ilk aşamada TeX derleyicisi, otomatik onarım/yeniden deneme.
+
+**Consequence:** `LaTeXConversionError`, `LaTeXOutputValidationError` ve `LaTeXSyntaxValidationError` ayrı hata türleridir. Hata bağlamında ham yanıt; yapısal hatada doğrulanmış çıktı ve konum bilgili sorunlar korunur. Validator temel süslü parantez, açık matematik ayraçları, ortam eşleşmesi ve Markdown çiti kontrolü yapar; yorum ve literal içerik dikkate alınır. Dollar ayraçları, makro/paket semantiği ve otomatik derleme kapsam dışıdır. Uygulama otomatik onarım veya yeniden deneme eklemez.
+
+**Status:** Confirmed (`24a513b`)
+
+---
+
+## D021 — Structured Output Pilot Evaluation
+
+**Decision:** Mevcut pilot veri seti, ayarlar ve manuel üç kriter korunur; değerlendirme betiği schema ve LaTeX hatalarını ayrı kaydeder. Önceki deney kayıtları değiştirilmez.
+
+**Reasoning:** Çıktı sözleşmesinin güvenilirliğini içerik başarısından ayırmak ve karşılaştırma geçmişini korumak.
+
+**Alternatives considered:** Yeni pilot veri seti, farklı model, yalnızca otomatik başarı ölçümü.
+
+**Consequence:** 111 otomatik test ve 10/10 tamamlanan gerçek pilot; 0 schema, 0 LaTeX yapısal doğrulama, 0 API hatası; 30/30 onaylı manuel puan. Yeni kayıt strict schema ve temel doğrulama sürümünü, ham yanıtı ve çıktı/hata bilgilerini saklar. Aynı pilot bağımsız nihai benchmark değildir. Uyarı dili ayrıca puanlanmamıştır.
+
+**Status:** Confirmed (`0f7bbd3`; v0.3.0 sürüm hazırlığı)
+
+---
+
 ## Pending Technical Decisions
 
 Aşağıdaki konular ilgili geliştirme aşamalarında
@@ -606,7 +680,6 @@ değerlendirilecektir:
 - Embedding modeli seçimi.
 - Vector store seçimi.
 - Retrieval stratejisi ve top-k değeri.
-- Structured output ve doğrulama yöntemleri.
 - Bağımsız nihai LLM-only/RAG evaluation veri seti ve metrikleri (pilot yöntem D015 kapsamında belirlenmiştir).
 - Kullanıcı arayüzü teknolojisi.
 

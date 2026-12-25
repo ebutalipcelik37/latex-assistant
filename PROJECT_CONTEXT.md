@@ -79,11 +79,11 @@ User Input
 
 Basit dönüşümlerde doğrudan LLM kullanımı desteklenir ve ileride RAG tabanlı yöntemle karşılaştırılacaktır.
 
-### Implemented LLM-only Workflow (v0.2.0 hazırlığı)
+### Implemented LLM-only Workflow (v0.3.0 sürüm hazırlığı)
 
-User Input → LaTeXConverter → PromptBuilder (YAML kuralları + 5 few-shot çift + gerçek kullanıcı mesajı) → LLMClient.generate(messages) → Groq / GPT-OSS 120B → LLMResponse → tamamlanma kontrolü → ham LaTeX parçası.
+User Input → LaTeXConverter → PromptBuilder (YAML kuralları + 5 yapılandırılmış few-shot çift + gerçek kullanıcı mesajı) → LLMClient.generate(messages, response_model=LaTeXOutput) → Groq / GPT-OSS 120B (JSON Schema strict mode) → LLMResponse → tamamlanma kontrolü → Pydantic JSON doğrulaması → temel LaTeX yapısal doğrulaması → LaTeXConversionResult (output + response).
 
-Bu akış Aşama 4–5'te geliştirilmiş ve gerçek API ile doğrulanmıştır. Retrieval, structured output, Reference Formatter ve kullanıcı arayüzü henüz uygulanmamıştır.
+Aşama 4–5 LLM-only altyapısını oluşturmuş, Aşama 6 iki katmanlı doğrulamayı eklemiş ve gerçek API ile sınamıştır. Uyarılar LaTeX'ten ayrıdır. Tamamlanmama, schema hatası ve yapısal hata ayrı ele alınır; otomatik düzeltme/yeniden deneme yapılmaz. Retrieval, Reference Formatter ve kullanıcı arayüzü henüz uygulanmamıştır.
 
 ## 7. In Scope
 
@@ -195,8 +195,10 @@ belirlenecektir.
 - YAML Parsing: PyYAML
 - Testing: pytest / unittest.mock
 - Prompt Management: YAML, Türkçe system prompt, dinamik user prompt, ayrı user/assistant few-shot mesajları
-- LLM Interface: `generate(messages)`; LLMResponse
-- Application Service: LaTeXConverter / Dependency Injection
+- LLM Interface: `generate(messages, response_model=...)`; isteğe bağlı schema; LLMResponse
+- Application Service: LaTeXConverter / Dependency Injection / LaTeXConversionResult
+- Structured Output: Pydantic 2.14.4, JSON Schema, Groq strict mode; `latex` ve `warnings` zorunlu
+- Output Validation: Pydantic katı tip ve alan kontrolü, LaTeXValidator temel yapısal kontrolü
 - Pilot Evaluation: JSON sonuçları, manuel üç kriterli puanlama, zaman ve token ölçümü
 
 ### Proposed Technical Choices
@@ -205,14 +207,13 @@ belirlenecektir.
 - PDF Parser: PyMuPDF
 - Embedding: Sentence Transformers
 - Vector Store: ChromaDB
-- Structured Output: Pydantic
 - User Interface: Streamlit
 
 Önerilen teknolojiler ilgili öğrenme aşamalarında
 değerlendirilecek ve kesin kararlar DECISIONS.md
 dosyasına kaydedilecektir.
 
-LLM sağlayıcısı ve model kesinleşmiştir. Embedding modeli, RAG framework, parser, vektör deposu, structured output araçları ve kullanıcı arayüzü henüz kesinleşmemiştir.
+LLM sağlayıcısı ve model kesinleşmiştir. Embedding modeli, RAG framework, parser, vektör deposu ve kullanıcı arayüzü henüz kesinleşmemiştir.
 
 ## 12. Constraints
 
@@ -248,8 +249,8 @@ LLM sağlayıcısı ve model kesinleşmiştir. Embedding modeli, RAG framework, 
 | Risk | Mitigation Strategy |
 |---|---|
 | Hatalı retrieval | Chunking, top-k ve metadata filtrelerinin değerlendirilmesi. |
-| Hallucination | Dönüşüm kuralları ve few-shot örnekleri uygulanır; RAG bağlamı ve yapılandırılmış doğrulama sonraki aşamalarda eklenecektir. |
-| Hatalı LaTeX kodu | Sözdizimi ve uygun örneklerde derleme kontrolü. |
+| Hallucination | Dönüşüm kuralları ve few-shot örnekleri uygulanır; yapılandırılmış doğrulama eklendi; RAG bağlamı sonraki aşamalarda eklenecektir. Şema doğruluğu içerik doğruluğunun garantisi değildir. |
+| Hatalı LaTeX kodu | Temel yapısal doğrulama uygulandı; uygun örneklerde derleme kontrolü planlıdır. |
 | Eksik kaynak bilgileri | Eksik alanların tespiti ve kullanıcıya bildirilmesi. |
 | PDF parsing hataları | Metin çıkarma sonuçlarının kontrol edilmesi. |
 | API maliyeti | Sınırlı testler ve kontrollü token kullanımı. |
@@ -288,14 +289,24 @@ test girdisinin iki yöntemle karşılaştırılmasıdır.
 
 Kesin bağımsız test sayısı ve değerlendirme ölçütleri Aşama 15'te belirlenecektir.
 
-### Current evidence (Aşama 4–5)
+### Current evidence (Aşama 4–6)
 
 - Ön model değerlendirmesi: 10/12; Groq / GPT-OSS 120B seçildi.
 - 53 otomatik test başarılı: 20 LLMClient, 23 PromptBuilder, 10 LaTeXConverter.
 - Pilot değerlendirme: 10 senaryoda 28/30; iki prompt kuralı sonrası T06/T10 6/6 ve tüm senaryolar 30/30. Teknik tamamlanma her iki tam koşuda 10/10.
 - İlk/tam tekrar toplam token: 14.798 / 19.980; ortalama istek süresi: 0,709 / 2,305 sn. Tek koşu ve küçük pilot veri seti nedeniyle bu farklar nedensel performans sonucu değildir.
-- Yalnızca manuel içerik, LaTeX ve talimat kontrolü yapılmıştır. 30/30 puan derlenebilirlik, genel model başarısı veya RAG başarısı anlamına gelmez.
+- Aşama 5 pilotunda manuel içerik, LaTeX ve talimat kontrolü yapılmıştır. 30/30 puan derlenebilirlik, genel model başarısı veya RAG başarısı anlamına gelmez.
 - Aynı pilot girdiler prompt iyileştirmesinde kullanıldığı için nihai karşılaştırmada bağımsız girdiler kullanılmalıdır.
+
+### Structured Output evidence (Aşama 6)
+
+- Pydantic 2.14.4 ile katı tip, zorunlu alan, ek alan yasağı ve JSON Schema deneyleri doğrulandı.
+- 111/111 otomatik test başarılı (önceki 53 test).
+- İki gerçek smoke test: integral dönüşümü ve eksik atıf anahtarı uyarısı.
+- 25 Aralık 2026 pilotu: 10 planlanan, 10 denenen, 10 tamamlanan; tamamlanmamış, schema/LaTeX doğrulama, API hatası ve çalıştırılmamış senaryo sayısı 0.
+- Aynı manuel kriterler ile 30/30 puan onaylandı. Toplam 20.528 token; ortalama 1,448 sn, medyan 0,470 sn. Önceki iyileştirilmiş koşu 19.980 token; tek koşudan genellenebilir hız sonucu çıkarılamaz.
+- Veri seti ve model ayarları aynı, prompt özeti farklıdır. Yeni deney: `data/evals/results/llm_only_20261225T124404_282890Z.json`.
+- Temel LaTeXValidator derleyici değildir; dollar ayraçları, makrolar, paketler ve akademik doğruluk tam kapsamda denetlenmez. Bağımsız değerlendirme ve uygun örneklerde derleme kontrolü planlanmaktadır.
 
 ## 16. Notes
 
@@ -319,14 +330,8 @@ ile kayıt altına alınacak, uygun kilometre
 taşlarında sürüm numarası güncellenecektir.
 
 İlk sürüm: v0.1.0 (etiket doğrulandı).
-Sıradaki sürüm: v0.2.0 (LLM Integration and LaTeX Converter, sürüm hazırlığı).
-Son doğrulanan geliştirme commit'i: `891ebc6`.
-Mevcut sürüm: v0.2.0 — LLM Integration and LaTeX Converter.
+Son doğrulanan etiket: v0.2.0 (`dc5381f`).
+Hedef sürüm: v0.3.0 — Structured Output and Validation.
+Son doğrulanan geliştirme commit'i: `0f7bbd3` (yerel ve origin öğrenci branch'i).
 
-Aşama 1–4 ve 5.1–5.5 tamamlandı. Aşama 5.6'da belgeler ve sürüm işlemleri tamamlandıktan sonra Aşama 6 — Structured Output and Validation başlayacaktır. RAG altyapısına Aşama 7'de başlanacak, RAG zinciri Aşama 13'te birleştirilecektir.
-
-Python kodları öğretici Türkçe yorumlar ve
-uygun fonksiyon açıklamalarıyla hazırlanacaktır.
-
-Bu belge proje ilerledikçe gerekli durumlarda
-güncellenecektir.
+Aşama 1–5 ve 6.1–6.6 tamamlandı. Aşama 6.7, beş belgenin toplu güncellenmesi ve v0.3.0 sürüm kontrolü, commit ve etiket işlemlerini kapsar. RAG altyapısına Aşama 7'de başlanacak, RAG zinciri Aşama 13'te birleştirilecektir.
