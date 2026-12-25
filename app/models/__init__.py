@@ -1,0 +1,1 @@
+"""LaTeX Assistant uygulamasının veri modelleri."""
