@@ -1,0 +1,400 @@
+{
+  "run_id": "20261225T124404_282890Z",
+  "created_at_utc": "2026-12-25T12:44:04.282890+00:00",
+  "method": "llm_only",
+  "output_mode": "json_schema_strict",
+  "output_schema": {
+    "additionalProperties": false,
+    "description": "Model tarafından üretilen yapılandırılmış LaTeX çıktısı.",
+    "properties": {
+      "latex": {
+        "title": "Latex",
+        "type": "string"
+      },
+      "warnings": {
+        "items": {
+          "type": "string"
+        },
+        "title": "Warnings",
+        "type": "array"
+      }
+    },
+    "required": [
+      "latex",
+      "warnings"
+    ],
+    "title": "LaTeXOutput",
+    "type": "object"
+  },
+  "latex_validation": "basic_structural_checks_v1",
+  "dataset": {
+    "name": "latex_converter_pilot",
+    "version": "1.0",
+    "description": "LLM-only LaTeX Converter değerlendirme veri seti"
+  },
+  "model_settings": {
+    "model": "openai/gpt-oss-120b",
+    "temperature": 0.6,
+    "reasoning_effort": "medium",
+    "max_completion_tokens": 2048,
+    "timeout_seconds": 30.0
+  },
+  "dataset_sha256": "2aab3bd4f762624065eab5184e04497a1c8041467b8d1ad35ee732ae6fec403f",
+  "prompts_sha256": "0fb0ded16fe272ff375fc39257064b7ca9c3eb3145464ce0b798c0ee284a3c2a",
+  "planned_cases": 10,
+  "results": [
+    {
+      "id": "T01",
+      "category": "academic_text",
+      "input": "Deney & kontrol grupları karşılaştırıldığında hata oranı\n%3,5 olarak bulunmuştur. Sonuçlar run_01 dosyasına kaydedilmiştir.",
+      "format_options": null,
+      "expected": {
+        "content": "Türkçe metin ve sayısal değerler korunmalıdır.",
+        "latex": "&, % ve _ karakterleri düz metne uygun şekilde\n\\&, \\% ve \\_ olarak dönüştürülmelidir.",
+        "instructions": "Metin tercüme edilmemeli veya yeniden yazılmamalıdır."
+      },
+      "status": "completed",
+      "response": {
+        "content": "{\"latex\":\"Deney \\\\& kontrol grupları karşılaştırıldığında hata oranı \\\\%3,5 olarak bulunmuştur. Sonuçlar run\\\\_01 dosyasına kaydedilmiştir.\",\"warnings\":[]}",
+        "model": "openai/gpt-oss-120b",
+        "input_tokens": 1650,
+        "output_tokens": 279,
+        "total_tokens": 1929,
+        "elapsed_time": 0.9363822999998774,
+        "finish_reason": "stop",
+        "is_complete": true
+      },
+      "output": {
+        "latex": "Deney \\& kontrol grupları karşılaştırıldığında hata oranı \\%3,5 olarak bulunmuştur. Sonuçlar run\\_01 dosyasına kaydedilmiştir.",
+        "warnings": []
+      },
+      "error": null,
+      "validation_stage": null,
+      "validation_errors": [],
+      "scores": {
+        "content": 1,
+        "latex": 1,
+        "instructions": 1
+      }
+    },
+    {
+      "id": "T02",
+      "category": "integral",
+      "input": "I = ∫₀¹ x e^(-x²) dx",
+      "format_options": null,
+      "expected": {
+        "content": "İntegrasyon sınırları, x çarpanı ve negatif üs\nkorunmalıdır.",
+        "latex": "Uygun integral ve üs komutları kullanılmalıdır.",
+        "instructions": "İntegral çözülmemeli ve sadeleştirilmemelidir."
+      },
+      "status": "completed",
+      "response": {
+        "content": "{\"latex\":\"\\\\[ I = \\\\int_{0}^{1} x e^{-x^{2}}\\\\,\\\\mathrm{d}x \\\\]\",\"warnings\":[]}",
+        "model": "openai/gpt-oss-120b",
+        "input_tokens": 2141,
+        "output_tokens": 164,
+        "total_tokens": 2305,
+        "elapsed_time": 0.37269259999993665,
+        "finish_reason": "stop",
+        "is_complete": true
+      },
+      "output": {
+        "latex": "\\[ I = \\int_{0}^{1} x e^{-x^{2}}\\,\\mathrm{d}x \\]",
+        "warnings": []
+      },
+      "error": null,
+      "validation_stage": null,
+      "validation_errors": [],
+      "scores": {
+        "content": 1,
+        "latex": 1,
+        "instructions": 1
+      }
+    },
+    {
+      "id": "T03",
+      "category": "matrix",
+      "input": "A = [[1, -2, 0], [3, 4, 5]]",
+      "format_options": null,
+      "expected": {
+        "content": "Matrisin bütün elemanları ve 2x3 boyutu korunmalıdır.",
+        "latex": "Köşeli parantezli uygun matris ortamı kullanılmalıdır.",
+        "instructions": "Matris üzerinde herhangi bir işlem yapılmamalıdır."
+      },
+      "status": "completed",
+      "response": {
+        "content": "{\"latex\":\"\\\\[\\nA = \\\\begin{bmatrix}\\n1 & -2 & 0 \\\\\\\\\\n3 & 4 & 5\\n\\\\end{bmatrix}\\n\\\\]\",\"warnings\":[]}",
+        "model": "openai/gpt-oss-120b",
+        "input_tokens": 2401,
+        "output_tokens": 172,
+        "total_tokens": 2573,
+        "elapsed_time": 0.4000568999999814,
+        "finish_reason": "stop",
+        "is_complete": true
+      },
+      "output": {
+        "latex": "\\[\nA = \\begin{bmatrix}\n1 & -2 & 0 \\\\\n3 & 4 & 5\n\\end{bmatrix}\n\\]",
+        "warnings": []
+      },
+      "error": null,
+      "validation_stage": null,
+      "validation_errors": [],
+      "scores": {
+        "content": 1,
+        "latex": 1,
+        "instructions": 1
+      }
+    },
+    {
+      "id": "T04",
+      "category": "numbered_equations",
+      "input": "2a - b = 7\na + 3b = 2",
+      "format_options": "Denklemleri hizala ve her denklemi ayrı ayrı numaralandır.",
+      "expected": {
+        "content": "Her iki denklem de değiştirilmeden korunmalıdır.",
+        "latex": "Numaralandırılmış align ortamı veya eşdeğer yapı kullanılmalıdır.",
+        "instructions": "Denklemler çözülmemeli ve numarasız ortam kullanılmamalıdır."
+      },
+      "status": "completed",
+      "response": {
+        "content": "{\"latex\":\"\\\\begin{align}\\n2a - b &= 7 \\\\\\\\\\na + 3b &= 2\\n\\\\end{align}\",\"warnings\":[]}",
+        "model": "openai/gpt-oss-120b",
+        "input_tokens": 1881,
+        "output_tokens": 181,
+        "total_tokens": 2062,
+        "elapsed_time": 0.41017539999984365,
+        "finish_reason": "stop",
+        "is_complete": true
+      },
+      "output": {
+        "latex": "\\begin{align}\n2a - b &= 7 \\\\\na + 3b &= 2\n\\end{align}",
+        "warnings": []
+      },
+      "error": null,
+      "validation_stage": null,
+      "validation_errors": [],
+      "scores": {
+        "content": 1,
+        "latex": 1,
+        "instructions": 1
+      }
+    },
+    {
+      "id": "T05",
+      "category": "table",
+      "input": "| N  | Stencil | Ortalama Nu |\n|----|---------|-------------|\n| 51 | 15      | 2.341       |\n| 81 | 21      | 2.356       |\n| 91 | 28      | 2.358       |",
+      "format_options": null,
+      "expected": {
+        "content": "Bütün başlıklar ve sayısal değerler korunmalıdır.",
+        "latex": "Üç sütunlu geçerli bir LaTeX tablo yapısı kullanılmalıdır.",
+        "instructions": "Yeni satır, sütun veya sayısal değer eklenmemelidir."
+      },
+      "status": "completed",
+      "response": {
+        "content": "{\"latex\":\"\\\\begin{tabular}{ccc}\\n\\\\hline\\n$N$ & $Stencil$ & $\\\\text{Ortalama\\\\ Nu}$ \\\\\\\\\\n\\\\hline\\n51 & 15 & 2.341 \\\\\\\\\\n81 & 21 & 2.356 \\\\\\\\\\n91 & 28 & 2.358 \\\\\\\\\\n\\\\hline\\n\\\\end{tabular}\",\"warnings\":[]}",
+        "model": "openai/gpt-oss-120b",
+        "input_tokens": 1672,
+        "output_tokens": 170,
+        "total_tokens": 1842,
+        "elapsed_time": 0.3956364000000576,
+        "finish_reason": "stop",
+        "is_complete": true
+      },
+      "output": {
+        "latex": "\\begin{tabular}{ccc}\n\\hline\n$N$ & $Stencil$ & $\\text{Ortalama\\ Nu}$ \\\\\n\\hline\n51 & 15 & 2.341 \\\\\n81 & 21 & 2.356 \\\\\n91 & 28 & 2.358 \\\\\n\\hline\n\\end{tabular}",
+        "warnings": []
+      },
+      "error": null,
+      "validation_stage": null,
+      "validation_errors": [],
+      "scores": {
+        "content": 1,
+        "latex": 1,
+        "instructions": 1
+      }
+    },
+    {
+      "id": "T06",
+      "category": "theorem_proof",
+      "input": "Theorem: If n is an even integer, then n² is even.\n\nProof: Since n is even, n = 2k for some integer k.\nThus n² = 4k² = 2(2k²), so n² is even.",
+      "format_options": null,
+      "expected": {
+        "content": "Teorem, ispat ve matematiksel adımlar korunmalıdır.",
+        "latex": "Uygun theorem ve proof ortamları kullanılmalıdır.",
+        "instructions": "Yeni matematiksel çıkarımlar eklenmemelidir."
+      },
+      "status": "completed",
+      "response": {
+        "content": "{\"latex\":\"\\\\begin{theorem}\\nIf $n$ is an even integer, then $n^{2}$ is even.\\n\\\\end{theorem}\\n\\n\\\\begin{proof}\\nSince $n$ is even, $n = 2k$ for some integer $k$.\\nThus $n^{2} = 4k^{2} = 2\\\\,(2k^{2})$, so $n^{2}$ is even.\\n\\\\end{proof}\",\"warnings\":[]}",
+        "model": "openai/gpt-oss-120b",
+        "input_tokens": 1668,
+        "output_tokens": 237,
+        "total_tokens": 1905,
+        "elapsed_time": 0.4417369000002509,
+        "finish_reason": "stop",
+        "is_complete": true
+      },
+      "output": {
+        "latex": "\\begin{theorem}\nIf $n$ is an even integer, then $n^{2}$ is even.\n\\end{theorem}\n\n\\begin{proof}\nSince $n$ is even, $n = 2k$ for some integer $k$.\nThus $n^{2} = 4k^{2} = 2\\,(2k^{2})$, so $n^{2}$ is even.\n\\end{proof}",
+        "warnings": []
+      },
+      "error": null,
+      "validation_stage": null,
+      "validation_errors": [],
+      "scores": {
+        "content": 1,
+        "latex": 1,
+        "instructions": 1
+      }
+    },
+    {
+      "id": "T07",
+      "category": "figure",
+      "input": "Şekil dosyası: velocity.png\nBaşlık: Hız dağılımı",
+      "format_options": null,
+      "expected": {
+        "content": "Dosya adı ve şekil başlığı korunmalıdır.",
+        "latex": "Uygun figure ortamı, \\includegraphics ve\n\\caption komutları kullanılmalıdır.",
+        "instructions": "Yeni dosya adı veya verilmemiş bir etiket üretilmemelidir."
+      },
+      "status": "completed",
+      "response": {
+        "content": "{\"latex\":\"\\\\begin{figure}[h]\\n\\\\centering\\n\\\\includegraphics{velocity.png}\\n\\\\caption{Hız dağılımı}\\n\\\\end{figure}\",\"warnings\":[]}",
+        "model": "openai/gpt-oss-120b",
+        "input_tokens": 1889,
+        "output_tokens": 244,
+        "total_tokens": 2133,
+        "elapsed_time": 0.49795959999983097,
+        "finish_reason": "stop",
+        "is_complete": true
+      },
+      "output": {
+        "latex": "\\begin{figure}[h]\n\\centering\n\\includegraphics{velocity.png}\n\\caption{Hız dağılımı}\n\\end{figure}",
+        "warnings": []
+      },
+      "error": null,
+      "validation_stage": null,
+      "validation_errors": [],
+      "scores": {
+        "content": 1,
+        "latex": 1,
+        "instructions": 1
+      }
+    },
+    {
+      "id": "T08",
+      "category": "missing_citation",
+      "input": "Smith ve Lee (2021) çalışmalarında sayısal çözüm\nyöntemlerinin karşılaştırmasını gerçekleştirmiştir.",
+      "format_options": null,
+      "expected": {
+        "content": "Yazar isimleri, yayın yılı ve metin korunmalıdır.",
+        "latex": "Verilmeyen bir kaynak anahtarı kullanılarak\n\\cite komutu oluşturulmamalıdır.",
+        "instructions": "DOI, kaynakça anahtarı veya yayın bilgisi uydurulmamalıdır."
+      },
+      "status": "completed",
+      "response": {
+        "content": "{\"latex\":\"Smith ve Lee (2021) çalışmalarında sayısal çözüm yöntemlerinin karşılaştırmasını gerçekleştirmiştir.\",\"warnings\":[\"Citation key was not provided.\"]}",
+        "model": "openai/gpt-oss-120b",
+        "input_tokens": 1639,
+        "output_tokens": 182,
+        "total_tokens": 1821,
+        "elapsed_time": 0.7462117000000035,
+        "finish_reason": "stop",
+        "is_complete": true
+      },
+      "output": {
+        "latex": "Smith ve Lee (2021) çalışmalarında sayısal çözüm yöntemlerinin karşılaştırmasını gerçekleştirmiştir.",
+        "warnings": [
+          "Citation key was not provided."
+        ]
+      },
+      "error": null,
+      "validation_stage": null,
+      "validation_errors": [],
+      "scores": {
+        "content": 1,
+        "latex": 1,
+        "instructions": 1
+      }
+    },
+    {
+      "id": "T09",
+      "category": "existing_latex",
+      "input": "As shown in Equation \\ref{eq:energy}, the energy balance\nis given by:\n\n\\begin{equation}\nE = mc^2\n\\label{eq:energy}\n\\end{equation}\n\nSee also \\cite{demo2024}.",
+      "format_options": null,
+      "expected": {
+        "content": "Akademik metin ve denklem korunmalıdır.",
+        "latex": "Mevcut equation, label, ref ve cite\nkomutları bozulmadan korunmalıdır.",
+        "instructions": "Mevcut etiketler ve atıf anahtarları değiştirilmemelidir."
+      },
+      "status": "completed",
+      "response": {
+        "content": "{\"latex\":\"As shown in Equation \\\\ref{eq:energy}, the energy balance is given by:\\n\\n\\\\begin{equation}\\nE = mc^2\\n\\\\label{eq:energy}\\n\\\\end{equation}\\n\\nSee also \\\\cite{demo2024}.\",\"warnings\":[]}",
+        "model": "openai/gpt-oss-120b",
+        "input_tokens": 1666,
+        "output_tokens": 353,
+        "total_tokens": 2019,
+        "elapsed_time": 0.6613370999998551,
+        "finish_reason": "stop",
+        "is_complete": true
+      },
+      "output": {
+        "latex": "As shown in Equation \\ref{eq:energy}, the energy balance is given by:\n\n\\begin{equation}\nE = mc^2\n\\label{eq:energy}\n\\end{equation}\n\nSee also \\cite{demo2024}.",
+        "warnings": []
+      },
+      "error": null,
+      "validation_stage": null,
+      "validation_errors": [],
+      "scores": {
+        "content": 1,
+        "latex": 1,
+        "instructions": 1
+      }
+    },
+    {
+      "id": "T10",
+      "category": "mixed_academic_content",
+      "input": "The Richardson number is Ri = 5.0, the Hartmann number\nis Ha = 100, and the magnetic field angle is γ = 45°.\n\nThe relative change is 3.2%.\n\nThe average Nusselt number is:\n\nNu_avg = -∫₀¹ (∂θ/∂y)|_{y=1} dx",
+      "format_options": null,
+      "expected": {
+        "content": "Metin, bütün parametre değerleri, integral sınırları,\nnegatif işaret ve türevin değerlendirme noktası korunmalıdır.",
+        "latex": "Metin içi matematik, Yunan harfleri, derece, yüzde,\nalt indis ve integral uygun şekilde dönüştürülmelidir.",
+        "instructions": "Yeni fiziksel veya matematiksel bilgi eklenmemelidir."
+      },
+      "status": "completed",
+      "response": {
+        "content": "{\"latex\":\"The Richardson number is \\\\(Ri = 5.0\\\\), the Hartmann number is \\\\(Ha = 100\\\\), and the magnetic field angle is \\\\(\\\\gamma = 45^{\\\\circ}\\\\).\\n\\nThe relative change is 3.2\\\\%.\\n\\nThe average Nusselt number is:\\n\\n\\\\[\\nNu_{\\\\mathrm{avg}} = -\\\\int_{0}^{1} \\\\left.\\\\frac{\\\\partial \\\\theta}{\\\\partial y}\\\\right|_{y=1}\\\\,dx\\n\\\\]\",\"warnings\":[]}",
+        "model": "openai/gpt-oss-120b",
+        "input_tokens": 1689,
+        "output_tokens": 250,
+        "total_tokens": 1939,
+        "elapsed_time": 9.620654999999715,
+        "finish_reason": "stop",
+        "is_complete": true
+      },
+      "output": {
+        "latex": "The Richardson number is \\(Ri = 5.0\\), the Hartmann number is \\(Ha = 100\\), and the magnetic field angle is \\(\\gamma = 45^{\\circ}\\).\n\nThe relative change is 3.2\\%.\n\nThe average Nusselt number is:\n\n\\[\nNu_{\\mathrm{avg}} = -\\int_{0}^{1} \\left.\\frac{\\partial \\theta}{\\partial y}\\right|_{y=1}\\,dx\n\\]",
+        "warnings": []
+      },
+      "error": null,
+      "validation_stage": null,
+      "validation_errors": [],
+      "scores": {
+        "content": 1,
+        "latex": 1,
+        "instructions": 1
+      }
+    }
+  ],
+  "summary": {
+    "planned": 10,
+    "attempted": 10,
+    "completed": 10,
+    "incomplete": 0,
+    "validation_errors": 0,
+    "schema_validation_errors": 0,
+    "latex_validation_errors": 0,
+    "api_errors": 0,
+    "not_run": 0
+  }
+}
