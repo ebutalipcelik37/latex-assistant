@@ -1,7 +1,21 @@
 
 from app.generation.llm_client import LLMClient, LLMResponse
 from app.generation.prompt_builder import PromptBuilder
+from dataclasses import dataclass
 
+from pydantic import ValidationError
+
+from app.models.latex_output import LaTeXOutput
+
+@dataclass(frozen=True)
+class LaTeXConversionResult:
+    """Başarılı LaTeX dönüşümünün yapılandırılmış sonucu."""
+
+    # Modelin ürettiği doğrulanmış akademik içerik.
+    output: LaTeXOutput
+
+    # Ham API yanıtı ve teknik bilgiler.
+    response: LLMResponse
 
 class LaTeXConversionError(RuntimeError):
     """Tamamlanamayan LaTeX dönüşümlerini temsil eder."""
@@ -18,6 +32,22 @@ class LaTeXConversionError(RuntimeError):
             f"Bitiş nedeni: {response.finish_reason}"
         )
 
+class LaTeXOutputValidationError(RuntimeError):
+    """Yapılandırılmış model yanıtının geçersiz olmasını temsil eder."""
+
+    def __init__(
+        self,
+        response: LLMResponse,
+        validation_error: ValidationError
+    ):
+        """Ham model yanıtını ve doğrulama hatasını saklar."""
+
+        self.response = response
+        self.validation_error = validation_error
+
+        super().__init__(
+            "LaTeX yanıtı yapılandırılmış çıktı modeline uymuyor."
+        )
 
 class LaTeXConverter:
     """Akademik içeriğin LaTeX biçimine dönüşümünü yönetir."""
@@ -50,7 +80,7 @@ class LaTeXConverter:
         self,
         user_input: str,
         format_options: str | None = None
-    ) -> LLMResponse:
+    ) -> LaTeXConversionResult:
         """Kullanıcı içeriğini LaTeX biçimine dönüştürür."""
 
         # PromptBuilder ile system, few-shot ve
@@ -62,12 +92,31 @@ class LaTeXConverter:
 
         # Hazırlanan mesajları LLMClient aracılığıyla modele gönder.
         response = self.llm_client.generate(
-            messages=messages
+            messages=messages,
+            response_model=LaTeXOutput
         )
 
+        # Model yanıtının tamamlanıp tamamlanmadığını kontrol et.
+        
         # Model yanıtının tamamlanıp tamamlanmadığını kontrol et.
         if not response.is_complete:
             raise LaTeXConversionError(response)
 
-        # LaTeX içeriğini ve model yanıt bilgilerini döndür.
-        return response
+        # Ham JSON yanıtını Pydantic modeliyle doğrula.
+        try:
+            output = LaTeXOutput.model_validate_json(
+                response.content
+            )
+
+        except ValidationError as exc:
+            raise LaTeXOutputValidationError(
+                response=response,
+                validation_error=exc
+            ) from exc
+
+        # Doğrulanmış içeriği ve teknik bilgileri birleştir.
+        return LaTeXConversionResult(
+            output=output,
+            response=response
+        )
+

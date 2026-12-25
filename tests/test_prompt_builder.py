@@ -1,7 +1,7 @@
 
 import pytest
 import yaml
-
+from app.models.latex_output import LaTeXOutput
 from app.generation.prompt_builder import (
     PromptBuilder,
     PromptConfigurationError
@@ -27,13 +27,19 @@ def prompt_config(tmp_path):
             "few_shot_examples": [
                 {
                     "input": "x²",
-                    "output": r"\(x^2\)"
+                    "output": {
+                        "latex": r"\(x^2\)",
+                        "warnings": []
+                    }
                 },
                 {
                     "input": "a/b",
-                    "output": r"\(\frac{a}{b}\)"
+                    "output": {
+                        "latex": r"\(\frac{a}{b}\)",
+                        "warnings": []
+                    }
                 }
-            ]
+]
         }
     }
 
@@ -120,7 +126,12 @@ def test_message_structure(prompt_config):
         "Content: x²"
     )
 
-    assert messages[2]["content"] == r"\(x^2\)"
+    first_output = LaTeXOutput.model_validate_json(
+    messages[2]["content"]
+)
+
+    assert first_output.latex == r"\(x^2\)"
+    assert first_output.warnings == []
 
     # İkinci örnek çiftinin içeriğini doğrula.
     assert messages[3]["content"] == (
@@ -128,7 +139,12 @@ def test_message_structure(prompt_config):
         "Content: a/b"
     )
 
-    assert messages[4]["content"] == r"\(\frac{a}{b}\)"
+    second_output = LaTeXOutput.model_validate_json(
+        messages[4]["content"]
+    )
+
+    assert second_output.latex == r"\(\frac{a}{b}\)"
+    assert second_output.warnings == []
 
     # Gerçek kullanıcı mesajının son sırada olduğunu doğrula.
     assert messages[-1]["content"] == (
@@ -148,7 +164,24 @@ def test_real_prompt_configuration():
     assert len(messages) == 12
 
     # YAML içindeki LaTeX komutlarının korunduğunu doğrula.
-    assert r"\frac{\partial u}{\partial t}" in messages[4]["content"]
+    # Beş assistant mesajının tamamını JSON olarak doğrula.
+    outputs = [
+        LaTeXOutput.model_validate_json(message["content"])
+        for message in messages
+        if message["role"] == "assistant"
+    ]
+
+    assert len(outputs) == 5
+
+    # İkinci örnekteki LaTeX komutlarının korunduğunu doğrula.
+    assert r"\frac{\partial u}{\partial t}" in outputs[1].latex
+
+    # Beşinci örneğin uyarısının ayrı alanda tutulduğunu doğrula.
+    assert outputs[4].warnings == [
+        "Citation key was not provided."
+    ]
+
+    assert "% Citation key" not in outputs[4].latex
 
     assert messages[0]["role"] == "system"
     assert messages[-1]["role"] == "user"
@@ -301,3 +334,40 @@ def test_invalid_format_options(prompt_config, format_options):
             user_input="x²",
             format_options=format_options
         )
+
+
+@pytest.mark.parametrize(
+    "output",
+    [
+        r"\(x^2\)",
+        {"latex": "", "warnings": []},
+        {"latex": "x"},
+        {"latex": "x", "warnings": "Invalid warning"},
+        {"latex": "x", "warnings": [], "success": True}
+    ]
+)
+def test_invalid_structured_few_shot_output(prompt_config, output):
+    """Geçersiz yapılandırılmış few-shot çıktılarını test eder."""
+
+    # Geçerli test yapılandırmasını oku.
+    config = yaml.safe_load(
+        prompt_config.read_text(encoding="utf-8")
+    )
+
+    # İlk örneğin çıktısını geçersiz bir veriyle değiştir.
+    config["latex_converter"]["few_shot_examples"][0]["output"] = (
+        output
+    )
+
+    # Geçersiz yapılandırmayı kaydet.
+    prompt_config.write_text(
+        yaml.safe_dump(config, allow_unicode=True),
+        encoding="utf-8"
+    )
+
+    # PromptBuilder oluşturulurken hatanın tespit edilmesini bekle.
+    with pytest.raises(
+        PromptConfigurationError,
+        match="output alanı geçersiz"
+    ):
+        PromptBuilder(config_path=prompt_config)

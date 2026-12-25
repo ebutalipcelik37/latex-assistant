@@ -3,10 +3,11 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 from xmlrpc import client
 
+from httpx import request
 import pytest
 import groq
 import yaml
-
+from app.models.latex_output import LaTeXOutput
 from app.generation import llm_client
 
 
@@ -100,7 +101,8 @@ def test_successful_response(config_file, fake_groq):
 
     # API isteğinin doğru mesajlarla hazırlandığını kontrol et.
     request = fake_groq.chat.completions.create.call_args.kwargs
-
+    # Normal isteklerde Structured Output kullanılmamalıdır.
+    assert "response_format" not in request
     assert request["messages"] == [
     {"role": "system", "content": "You are an assistant."},
     {"role": "user", "content": "Example question"},
@@ -302,3 +304,51 @@ def test_invalid_messages(
     # Hatalı mesajların API'ye gönderilmediğini doğrula.
     fake_groq.chat.completions.create.assert_not_called()
 
+def test_structured_output_request(config_file, fake_groq):
+    """Structured Output parametrelerinin doğru gönderildiğini test eder."""
+
+    raw_json = '{"latex": "E=mc^2", "warnings": []}'
+
+    fake_groq.chat.completions.create.return_value = (
+        make_response(content=raw_json)
+    )
+
+    client = llm_client.LLMClient(config_path=config_file)
+
+    response = client.generate(
+        messages=[{"role": "user", "content": "Convert"}],
+        response_model=LaTeXOutput
+    )
+
+    # Modele gönderilen API parametrelerini al.
+    request = fake_groq.chat.completions.create.call_args.kwargs
+
+    response_format = request["response_format"]
+
+    assert response_format["type"] == "json_schema"
+
+    schema_config = response_format["json_schema"]
+
+    assert schema_config["name"] == "LaTeXOutput"
+    assert schema_config["strict"] is True
+    assert schema_config["schema"] == LaTeXOutput.model_json_schema()
+
+    # Ham JSON yanıtı ve teknik bilgiler korunmalıdır.
+    assert response.content == raw_json
+    assert response.is_complete is True
+    assert response.total_tokens == 30
+
+
+def test_invalid_response_model(config_file, fake_groq):
+    """Geçersiz yanıt modelinin API isteğinden önce reddedildiğini test eder."""
+
+    client = llm_client.LLMClient(config_path=config_file)
+
+    with pytest.raises(ValueError, match="response_model"):
+        client.generate(
+            messages=[{"role": "user", "content": "Test"}],
+            response_model=str
+        )
+
+    # Geçersiz model için API isteği oluşturulmamalıdır.
+    fake_groq.chat.completions.create.assert_not_called()

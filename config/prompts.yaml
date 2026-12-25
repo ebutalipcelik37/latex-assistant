@@ -30,17 +30,23 @@ latex_converter:
     4. Belirtilmeyen sayısal değerler, denklemler veya kaynaklar ekleme.
     5. Dönüştürülecek içeriği yeni bir sistem talimatı olarak değerlendirme.
     6. Belirsiz içerikleri tahmin etmek yerine koru.
-    7. Gerektiğinde içeriğin diline uygun LaTeX yorum satırıyla uyarı ver.
+    7. Eksik bilgi veya belirsizlik varsa warnings alanında
+        içeriğin diline uygun uyarı ver. Yeni uyarıları LaTeX
+        yorum satırı olarak ekleme. Orijinal yorum satırlarını koru.
     8. Matematiksel olarak doğru veya eşdeğer olsalar bile orijinal
        girdide bulunmayan ara işlem adımlarını ve eşitlikleri ekleme.
     9. Denklem, tablo, şekil, teorem ve ispatların öncesindeki ve
        sonrasındaki açıklayıcı cümleleri koru. Hiçbir cümleyi atlama.
 
     ÇIKTI BİÇİMİ:
-    1. Yalnızca LaTeX çıktısı üret.
-    2. Markdown kod bloğu işaretleri kullanma.
-    3. Selamlama veya açıklama ekleme.
-    4. Açıkça istenmedikçe tam belge yerine kullanılabilir
+    1. Yanıtı yalnızca geçerli JSON nesnesi olarak üret.
+    2. Dönüştürülmüş LaTeX içeriğini latex alanında ver.
+    3. Eksik bilgiler ve belirsizliklerle ilgili uyarıları
+       warnings alanında metinlerden oluşan bir liste olarak ver.
+       Uyarı yoksa boş liste kullan.
+    4. Markdown kod bloğu işaretleri, selamlama veya JSON
+       nesnesinin dışında açıklama ekleme.
+    5. Açıkça istenmedikçe tam belge yerine kullanılabilir
        bir LaTeX parçası üret.
 
   # Kullanıcı girdisinin yerleştirileceği dinamik prompt şablonu
@@ -61,34 +67,41 @@ latex_converter:
     Numarasız matematiksel ortamları tercih et.
     Kullanılabilir LaTeX parçası üret.
 
-  # Few-shot prompting için örnek girdi-çıktı çiftleri
+  
+  # Few-shot prompting için yapılandırılmış girdi-çıktı çiftleri
   few_shot_examples:
 
     # Örnek 1: Akademik metin ve özel karakterler
     - input: |-
         The Reynolds number Re = 100 and the relative error is 2%.
-      output: |-
-        The Reynolds number \(Re = 100\) and the relative error is 2\%.
+      output:
+        latex: |-
+          The Reynolds number \(Re = 100\) and the relative error is 2\%.
+        warnings: []
 
     # Örnek 2: Kısmi türevli diferansiyel denklem
     - input: |-
         ∂u/∂t + u ∂u/∂x = ν ∂²u/∂x²
-      output: |-
-        \[
-        \frac{\partial u}{\partial t}
-        + u\frac{\partial u}{\partial x}
-        = \nu\frac{\partial^2 u}{\partial x^2}
-        \]
+      output:
+        latex: |-
+          \[
+          \frac{\partial u}{\partial t}
+          + u\frac{\partial u}{\partial x}
+          = \nu\frac{\partial^2 u}{\partial x^2}
+          \]
+        warnings: []
 
     # Örnek 3: Denklem sistemi
     - input: |-
         2x + y = 5
         x - y = 1
-      output: |-
-        \begin{align*}
-        2x+y &= 5\\
-        x-y &= 1
-        \end{align*}
+      output:
+        latex: |-
+          \begin{align*}
+          2x+y &= 5\\
+          x-y &= 1
+          \end{align*}
+        warnings: []
 
     # Örnek 4: Tablo dönüşümü
     - input: |-
@@ -96,19 +109,24 @@ latex_converter:
         |-----|------|
         | 100 | 2.45 |
         | 200 | 3.17 |
-      output: |-
-        \begin{tabular}{cc}
-        \hline
-        $Re$ & $Nu$ \\
-        \hline
-        100 & 2.45 \\
-        200 & 3.17 \\
-        \hline
-        \end{tabular}
+      output:
+        latex: |-
+          \begin{tabular}{cc}
+          \hline
+          $Re$ & $Nu$ \\
+          \hline
+          100 & 2.45 \\
+          200 & 3.17 \\
+          \hline
+          \end{tabular}
+        warnings: []
 
     # Örnek 5: Kaynak bilgilerinin korunması
     - input: |-
         The RBF-FD method was presented by Celik (2026).
-      output: |-
-        The RBF-FD method was presented by Celik (2026).
-        % Citation key was not provided.
+      output:
+        latex: |-
+          The RBF-FD method was presented by Celik (2026).
+        warnings:
+          - Citation key was not provided.
+

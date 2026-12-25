@@ -1,7 +1,9 @@
 
 from pathlib import Path
 from string import Formatter
+from pydantic import ValidationError
 
+from app.models.latex_output import LaTeXOutput
 import yaml
 
 
@@ -138,6 +140,11 @@ class PromptBuilder:
                 "Few-shot örnekleri bulunamadı veya geçersiz."
             )
 
+        
+        # Doğrulanmış ve JSON biçimine dönüştürülmüş
+        # few-shot örneklerini saklamak için liste oluştur.
+        self._few_shot_examples: list[dict[str, str]] = []
+
         # Her örneğin girdi ve çıktı alanlarını kontrol et.
         for index, example in enumerate(examples, start=1):
 
@@ -146,13 +153,33 @@ class PromptBuilder:
                     f"Geçersiz few-shot örneği: {index}"
                 )
 
-            for field in ("input", "output"):
-                value = example.get(field)
+            # Örnek girdinin boş olmayan bir metin
+            # olduğunu doğrula.
+            input_text = example.get("input")
 
-                if not isinstance(value, str) or not value.strip():
-                    raise PromptConfigurationError(
-                        f"{index}. örneğin {field} alanı geçersiz."
-                    )
+            if not isinstance(input_text, str) or not input_text.strip():
+                raise PromptConfigurationError(
+                    f"{index}. örneğin input alanı geçersiz."
+                )
+
+            # Yapılandırılmış çıktıyı Pydantic ile doğrula.
+            try:
+                output = LaTeXOutput.model_validate(
+                    example.get("output")
+                )
+
+            except ValidationError as exc:
+                raise PromptConfigurationError(
+                    f"{index}. örneğin output alanı geçersiz."
+                ) from exc
+
+            # Doğrulanmış çıktıyı JSON metnine dönüştür
+            # ve mesaj üretiminde kullanılmak üzere sakla.
+            self._few_shot_examples.append({
+                "input": input_text,
+                "output": output.model_dump_json()
+            })
+
 
     def build_user_prompt(
         self,
@@ -208,7 +235,7 @@ class PromptBuilder:
         ]
 
         # Few-shot örneklerini sırayla mesaj listesine ekle.
-        for example in self.settings["few_shot_examples"]:
+        for example in self._few_shot_examples:
 
             # Örnek kullanıcı mesajını aynı prompt şablonuyla oluştur.
             messages.append({

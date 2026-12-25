@@ -2,7 +2,7 @@
 from unittest.mock import Mock
 
 import pytest
-
+from app.models.latex_output import LaTeXOutput
 from app.generation.llm_client import (
     LLMClient,
     LLMResponse,
@@ -15,12 +15,14 @@ from app.services import latex_converter
 
 from app.services.latex_converter import (
     LaTeXConverter,
-    LaTeXConversionError
+    LaTeXConversionError,
+    LaTeXConversionResult,
+    LaTeXOutputValidationError
 )
 
 
 def make_response(
-    content=r"\[x^2+y^2=1\]",
+    content=r'{"latex": "\\[x^2+y^2=1\\]", "warnings": []}',
     finish_reason="stop"
 ):
     """Testlerde kullanılacak örnek model yanıtını oluşturur."""
@@ -79,15 +81,21 @@ def test_successful_conversion(mock_builder, mock_client):
     )
 
     # Dönüşüm işlemini gerçekleştir.
-    response = converter.convert("x² + y² = 1")
+    result = converter.convert("x² + y² = 1")
 
-    # Model yanıtının doğru döndürüldüğünü kontrol et.
-    assert response.content == r"\[x^2+y^2=1\]"
-    assert response.is_complete is True
-    assert response.total_tokens == 120
+    # Servisin doğru sonuç türünü döndürdüğünü doğrula.
+    assert isinstance(result, LaTeXConversionResult)
+
+    # Yapılandırılmış akademik içeriği kontrol et.
+    assert result.output.latex == r"\[x^2+y^2=1\]"
+    assert result.output.warnings == []
+
+    # API yanıtına ilişkin teknik bilgileri kontrol et.
+    assert result.response.is_complete is True
+    assert result.response.total_tokens == 120
 
     # Orijinal LLMResponse nesnesinin korunduğunu doğrula.
-    assert response is mock_client.generate.return_value
+    assert result.response is mock_client.generate.return_value
 
     # PromptBuilder'ın doğru parametrelerle çağrıldığını doğrula.
     mock_builder.build_messages.assert_called_once_with(
@@ -95,9 +103,11 @@ def test_successful_conversion(mock_builder, mock_client):
         format_options=None
     )
 
-    # Oluşturulan mesajların LLMClient'a aktarıldığını doğrula.
+    # Mesajların ve yanıt modelinin LLMClient'a
+    # doğru şekilde aktarıldığını doğrula.
     mock_client.generate.assert_called_once_with(
-        messages=mock_builder.build_messages.return_value
+        messages=mock_builder.build_messages.return_value,
+        response_model=LaTeXOutput
     )
 
 
@@ -255,3 +265,72 @@ def test_api_error_propagation(mock_builder, mock_client):
         converter.convert("Test input")
 
     assert exc_info.value is error
+
+
+@pytest.mark.parametrize(
+    "content, expected_error",
+    [
+        ("invalid json", "json_invalid"),
+        ('{"latex": "x"}', "missing"),
+        ('{"latex": 123, "warnings": []}', "string_type"),
+        ('{"latex": "", "warnings": []}', "value_error"),
+        (
+            '{"latex": "x", "warnings": [], "success": true}',
+            "extra_forbidden"
+        )
+    ]
+)
+def test_invalid_structured_output(
+    mock_builder,
+    mock_client,
+    content,
+    expected_error
+):
+    """Tamamlanmış ancak geçersiz model yanıtlarını test eder."""
+
+    # Geçersiz fakat tamamlanmış bir API yanıtı oluştur.
+    response = make_response(
+        content=content,
+        finish_reason="stop"
+    )
+
+    mock_client.generate.return_value = response
+
+    converter = LaTeXConverter(
+        prompt_builder=mock_builder,
+        llm_client=mock_client
+    )
+
+    # Yapılandırılmış çıktı doğrulama hatası bekle.
+    with pytest.raises(LaTeXOutputValidationError) as exc_info:
+        converter.convert("Test input")
+
+    # Ham API yanıtının kaybolmadığını doğrula.
+    assert exc_info.value.response is response
+
+    # Pydantic hata türünün korunduğunu doğrula.
+    errors = exc_info.value.validation_error.errors()
+
+    assert errors[0]["type"] == expected_error
+
+def test_conversion_with_warnings(mock_builder, mock_client):
+    """Uyarı içeren geçerli bir dönüşümün kabul edildiğini test eder."""
+
+    mock_client.generate.return_value = make_response(
+        content=(
+            '{"latex": "Celik (2026)", '
+            '"warnings": ["Citation key was not provided."]}'
+        )
+    )
+
+    converter = LaTeXConverter(
+        prompt_builder=mock_builder,
+        llm_client=mock_client
+    )
+
+    result = converter.convert("Celik (2026)")
+
+    assert result.output.latex == "Celik (2026)"
+    assert result.output.warnings == [
+        "Citation key was not provided."
+    ]

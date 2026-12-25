@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 from time import perf_counter
 from dataclasses import dataclass
-
+from pydantic import BaseModel
 import groq
 import yaml
 from dotenv import load_dotenv
@@ -169,7 +169,7 @@ class LLMClient:
 
     def generate(
         self,
-        messages: list[dict[str, str]]
+        messages: list[dict[str, str]],*,response_model:type[BaseModel] | None = None
     ) -> LLMResponse:
         """Hazırlanmış mesaj listesini modele gönderir ve yanıtı döndürür."""
 
@@ -213,6 +213,31 @@ class LLMClient:
                     f"{index}. mesajın içeriği boş veya geçersiz."
                 )
 
+
+        # API isteğine eklenecek isteğe bağlı parametreler.
+        request_options = {}
+
+        # Yapılandırılmış yanıt modeli verilmişse
+        # JSON Schema tabanlı Strict Mode kullan.
+        if response_model is not None:
+
+            # Parametre olarak bir Pydantic sınıfı verildiğini doğrula.
+            if not isinstance(response_model, type) or not issubclass(
+                response_model, BaseModel
+            ):
+                raise ValueError(
+                    "response_model bir Pydantic BaseModel sınıfı olmalıdır."
+                )
+
+            # Pydantic modelinden JSON Schema üret.
+            request_options["response_format"] = {
+                "type": "json_schema",
+                "json_schema": {
+                    "name": response_model.__name__,
+                    "strict": True,
+                    "schema": response_model.model_json_schema()
+                }
+            }
         # Yanıt süresini ölçmeye başla.
         start_time = perf_counter()
 
@@ -226,7 +251,8 @@ class LLMClient:
                 max_completion_tokens=self.settings[
                     "max_completion_tokens"
                 ],
-                stream=False
+                stream=False,
+                **request_options
             )
 
         except groq.AuthenticationError as exc:

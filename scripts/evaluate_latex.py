@@ -16,6 +16,18 @@ from app.services.latex_converter import (
     LaTeXConversionError
 )
 
+from app.generation.llm_client import (
+    LLMResponse,
+    LLMRequestError
+)
+
+from app.services.latex_converter import (
+    LaTeXConverter,
+    LaTeXConversionError,
+    LaTeXOutputValidationError
+)
+
+from app.models.latex_output import LaTeXOutput
 
 # Proje ve veri seti yollarını belirle.
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -121,6 +133,16 @@ def save_report(report: dict, output_path: Path) -> None:
         encoding="utf-8"
     )
 
+def serialize_response(response: LLMResponse) -> dict:
+    """LLM yanıtını JSON kaydına uygun bir sözlüğe dönüştürür."""
+
+    # Dataclass nesnesini Python sözlüğüne dönüştür.
+    response_data = asdict(response)
+
+    # Hesaplanan property değerini de sözlüğe ekle.
+    response_data["is_complete"] = response.is_complete
+
+    return response_data
 
 def evaluate_case(
     converter: LaTeXConverter,
@@ -137,7 +159,9 @@ def evaluate_case(
         "expected": case["expected"],
         "status": None,
         "response": None,
+        "output": None,
         "error": None,
+        "validation_errors": [],
 
         # Puanlar daha sonra insan değerlendirmesiyle doldurulur.
         "scores": {
@@ -152,34 +176,53 @@ def evaluate_case(
         # ÖNEMLİ:
         # Yalnızca kullanıcı girdisi ve biçim tercihi
         # modele gönderilir. Beklenen kriterler gönderilmez.
-        response = converter.convert(
+        conversion = converter.convert(
             user_input=case["input"],
             format_options=case.get("format_options")
         )
 
-        # LLMResponse nesnesini sözlüğe dönüştür.
-        result["response"] = asdict(response)
-        result["response"]["is_complete"] = response.is_complete
+        # Ham API yanıtını ve teknik bilgileri sakla.
+        result["response"] = serialize_response(
+            conversion.response
+        )
+
+        # Doğrulanmış Pydantic modelini sözlüğe dönüştür.
+        result["output"] = conversion.output.model_dump(
+            mode="json"
+        )
 
         result["status"] = "completed"
 
+
     except LaTeXConversionError as exc:
 
-        # Tamamlanmamış model yanıtını da kaydet.
-        result["response"] = asdict(exc.response)
-
-        result["response"]["is_complete"] = (
-            exc.response.is_complete
-        )
+        # Tamamlanmamış API yanıtını kaydet.
+        result["response"] = serialize_response(exc.response)
 
         result["status"] = "incomplete"
         result["error"] = str(exc)
+
+    except LaTeXOutputValidationError as exc:
+
+        # Geçersiz fakat tamamlanmış API yanıtını kaydet.
+        result["response"] = serialize_response(exc.response)
+
+        result["status"] = "validation_error"
+        result["error"] = str(exc)
+
+        # Pydantic doğrulama hatalarının ayrıntılarını sakla.
+        result["validation_errors"] = exc.validation_error.errors(
+            include_url=False,
+            include_context=False,
+            include_input=False
+        )
 
     except LLMRequestError as exc:
 
         # API bağlantısı veya hizmet hatasını kaydet.
         result["status"] = "api_error"
         result["error"] = str(exc)
+
 
     return result
 
@@ -199,6 +242,11 @@ def update_summary(report: dict) -> None:
         for result in results
     )
 
+    validation_errors = sum(
+    result["status"] == "validation_error"
+    for result in results
+    )
+
     api_errors = sum(
         result["status"] == "api_error"
         for result in results
@@ -209,6 +257,7 @@ def update_summary(report: dict) -> None:
         "attempted": len(results),
         "completed": completed,
         "incomplete": incomplete,
+        "validation_errors": validation_errors,
         "api_errors": api_errors,
         "not_run": report["planned_cases"] - len(results)
     }
@@ -254,6 +303,8 @@ def run_evaluation(data: dict) -> int:
         "run_id": run_id,
         "created_at_utc": now.isoformat(),
         "method": "llm_only",
+        "output_mode": "json_schema_strict",
+        "output_schema": LaTeXOutput.model_json_schema(),
         "dataset": data["dataset"],
         "model_settings": model_settings,
         "dataset_sha256": file_hash(DATASET_PATH),
